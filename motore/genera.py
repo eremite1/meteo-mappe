@@ -32,6 +32,8 @@ from . import fonti
 
 USCITA = "uscita"
 DEM_FILE = os.path.join("dati", "dem_lazio_500m.npz")
+# dataset di modelli globali: i loro bordi sono solo bordi di ritaglio
+GLOBALI = ("ecmwf_ifs", "ncep_gfs", "ukmo_global", "icon_global", "gem_global", "jma_", "cma_", "bom_", "meteofrance_arpege_world")
 ROMA = ZoneInfo("Europe/Rome")
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
@@ -91,7 +93,7 @@ def riempi(campo):
 class Interpolatore:
     """Porta i dati di un dataset sulla griglia di un'area. Calcolato una volta e riusato."""
 
-    def __init__(self, lat_s, lon_s, lat_d, lon_d, sparsa=False):
+    def __init__(self, lat_s, lon_s, lat_d, lon_d, sparsa=False, globale=False):
         self.sparsa = sparsa
         self.forma = (lat_d.size, lon_d.size)
         LA, LO = np.meshgrid(lat_d, lon_d, indexing="ij")
@@ -115,7 +117,10 @@ class Interpolatore:
             fx = (LO - lon_s[0]) / dx
             # escludo anche 2 celle sul bordo del dominio del modello (zona di "raccordo" poco affidabile)
             self.fuori = (fy < 2) | (fy > lat_s.size - 3) | (fx < 2) | (fx > lon_s.size - 3)
-            if lat_s[0] <= -89 or lat_s[-1] >= 89:            # modelli globali: nessun bordo vero
+            # modelli globali (anche se ritagliati sull'area): il bordo del ritaglio non e' un bordo vero del modello.
+            # Prima si scartavano 2 celle anche qui: con ECMWF a 0,25° mancavano ~50 km ai bordi delle mappe del Lazio
+            # in tutti i parametri che usano l'umidita' (bulbo umido, gelate, ...) (28 novembre 2026)
+            if globale or lat_s[0] <= -89 or lat_s[-1] >= 89:
                 self.fuori = (fy < -0.5) | (fy > lat_s.size - 0.5) | (fx < -0.5) | (fx > lon_s.size - 0.5)
             self.coord = np.array([fy.ravel(), fx.ravel()])
 
@@ -659,7 +664,8 @@ class Lavoro:
         chiave = (ds, area, lat.size, lon.size, float(lat[0]), float(lon[0]))
         if chiave not in self._interp:
             la, lo = self.griglie[area]
-            self._interp[chiave] = Interpolatore(lat, lon, la, lo, sparsa=self.info[ds]["ridotta"])
+            self._interp[chiave] = Interpolatore(lat, lon, la, lo, sparsa=self.info[ds]["ridotta"],
+                                                 globale=ds.startswith(GLOBALI))
         return self._interp[chiave]
 
     def maschera(self, area, campo):
