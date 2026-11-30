@@ -126,6 +126,18 @@ def griglia_o1280():
     return _O1280
 
 
+_SOTTO = {}
+
+
+def sottogriglia_o1280(bb):
+    """Punti della O1280 dentro il riquadro bb = (lat0, lon0, lat1, lon1)."""
+    if bb not in _SOTTO:
+        lat, lon, _, _ = griglia_o1280()
+        m = (lat >= bb[0]) & (lat <= bb[2]) & (lon >= bb[1]) & (lon <= bb[3])
+        _SOTTO[bb] = (lat[m], lon[m])
+    return _SOTTO[bb]
+
+
 # ---------------------------------------------------------------------------
 # Lettura di un file
 # ---------------------------------------------------------------------------
@@ -182,6 +194,15 @@ class FileOM:
         per la griglia ridotta ECMWF sono tre array 1D di punti sparsi."""
         c = self.rd.get_child_by_name(nome)
         lo0, lo1, la0, la1 = riquadro
+        bb = self.info.get("bbox")
+        if self.info["ridotta"] and bb and (bb[0] > -89 or bb[2] < 89):
+            # ritaglio regionale della O1280 (es. ECMWF ENS Europa): i punti sono quelli della griglia completa
+            # che cadono nel suo riquadro, nello stesso ordine (verificato: 157.257 punti per l'Europa)
+            lat_s, lon_s = sottogriglia_o1280(tuple(bb))
+            sl = (slice(0, 1), slice(0, lat_s.size)) if len(c.shape) == 2 else slice(0, lat_s.size)
+            dati = self._leggi(c, sl).reshape(-1)
+            sel = (lon_s >= lo0) & (lon_s <= lo1) & (lat_s >= la0) & (lat_s <= la1)
+            return lat_s[sel], lon_s[sel], dati[sel]
         if self.info["ridotta"]:
             lat_p, lon_p, inizio, lat_righe = griglia_o1280()
             righe = np.where((lat_righe >= la0) & (lat_righe <= la1))[0]

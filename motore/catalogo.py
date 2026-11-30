@@ -48,13 +48,17 @@ MODELLI = {
     # (i "membri") sono in disaccordo. Si disegnano solo le mappe di affidabilità (e la media per pressione e quota).
     "ecmwfens": dict(nome="ECMWF ENS", ris="9 km · 51 membri", sigma=12, min_ore=140,
                      fonti={"*": ["ecmwf_ifs_europe_ensemble"]},
-                     aree={"italia": (6, 144), "europa": (6, 240)},
-                     solo={"spread_temperatura", "spread_pressione", "spread_raffiche"}),
+                     aree={"italia": (6, 144), "europa": (12, 240)},
+                     solo={"spread_temperatura", "spread_pressione", "spread_raffiche"},
+                     variabili=[f"{v}_member{i:02d}" for v in ("temperature_2m", "pressure_msl", "wind_gusts_10m")
+                                for i in range(1, 51)]),
     "gefsens": dict(nome="GEFS ENS", ris="0,25° · media dei membri", sigma=18, min_ore=200,
                     fonti={"*": ["ncep_hgefs025_ensemble_mean"]},
                     aree={"italia": (6, 240), "europa": (6, 240)},
                     solo={"spread_z500", "spread_pressione", "spread_t850", "spread_temperatura", "spread_pioggia_6h",
-                          "z500_t500", "pressione", "t850"}),
+                          "z500_t500", "pressione", "t850"},
+                    variabili=["geopotential_height_500hPa_spread", "pressure_msl_spread", "temperature_850hPa_spread",
+                               "temperature_2m_spread", "precipitation_spread"]),
 }
 
 

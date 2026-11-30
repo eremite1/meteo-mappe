@@ -610,7 +610,7 @@ class Lavoro:
                 return f"{ds} {v}: {e}"
             try:
                 for area, cosa in lavori[chiave].items():
-                    nomi = VARIABILI_UTILI if cosa == "tutto" else VAR_ACCUMULO
+                    nomi = VARIABILI_UTILI + self.cfg.get("variabili", []) if cosa == "tutto" else VAR_ACCUMULO
                     salva = {}
                     lat = lon = None
                     for n in nomi:
