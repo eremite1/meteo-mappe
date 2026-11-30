@@ -51,6 +51,44 @@ PESO_DA = {
     "anom_t850": "T", "anom_z500": "G", "anom_pressione": "G", "anom_pioggia": "P",
     "pioggia_6h": "P", "pioggia_12h": "P", "pioggia_24h": "P", "grandine": "G",
 }
+# Suolo e agricoltura (30 novembre 2026): anche il multimodello li disegna
+PESO_DA.update({"gelate": "T", "temperatura_suolo": "T", "umidita_suolo": "G", "evapotraspirazione": "G",
+                "incendi": "G"})
+
+# AFFIDABILITA' (30 novembre 2026): lo "spread" = quanto i modelli sono in disaccordo tra loro (deviazione
+# standard dei campi dei singoli modelli, tutti con lo stesso peso). Poco spread = previsione solida;
+# molto spread = previsione incerta. Le isolinee sono la media pesata, come nelle carte di spread dell'ECMWF.
+_CMAP_SPREAD = ["#ffffff", "#fff3b0", "#ffd166", "#ffa94d", "#f76707", "#e03131", "#c2255c", "#862e9c", "#5f3dc4", "#364fc7"]
+
+
+def _stile_spread(liv):
+    return dict(livelli=liv, colori=_CMAP_SPREAD[:len(liv) - 1], extend="max")
+
+
+# parametro di partenza -> (id, titolo, unità, livelli, da dove prendere il campo: "campo" o "contorni")
+SPREAD = {
+    "z500_t500": ("spread_z500", "Affidabilità: spread del geopotenziale a 500 hPa",
+                  "dam di disaccordo tra i modelli · isoipse: media pesata", [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15, 20], "contorni"),
+    "pressione": ("spread_pressione", "Affidabilità: spread della pressione",
+                  "hPa di disaccordo tra i modelli · isobare: media pesata", [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12], "campo"),
+    "t850": ("spread_t850", "Affidabilità: spread della temperatura a 850 hPa",
+             "°C di disaccordo tra i modelli · isoipse: media pesata", [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], "campo"),
+    "temperatura": ("spread_temperatura", "Affidabilità: spread della temperatura a 2 m",
+                    "°C di disaccordo tra i modelli", [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], "campo"),
+    "pioggia_24h": ("spread_pioggia_24h", "Affidabilità: spread della pioggia in 24 ore",
+                    "mm di disaccordo tra i modelli", [1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 60], "campo"),
+}
+
+
+def _spread(campi):
+    """Deviazione standard tra i modelli, punto per punto (servono almeno 2 modelli nel punto)."""
+    pila = np.stack([np.asarray(c, dtype=float) for c in campi.values()])
+    n = np.isfinite(pila).sum(axis=0)
+    with np.errstate(invalid="ignore"):
+        s = np.nanstd(pila, axis=0)
+    return np.where(n >= 2, s, np.nan)
+
+
 FASCE = [(0, 12, "0-12 ore"), (12, 24, "12-24 ore"), (24, 48, "24-48 ore"), (48, 72, "48-72 ore"),
          (72, 120, "72-120 ore"), (120, 169, "120-168 ore")]
 N_MINIMO = 30        # confronti minimi perché un errore della pagella sia considerato affidabile
@@ -345,6 +383,7 @@ def _fai(compito):
         if (AREA, p["id"]) in _M["scale"]:
             p = dict(p, stile=dict(p["stile"], livelli=_M["scale"][(AREA, p["id"])]), stile_europa=None)
         campi, cont, fre = {}, {}, {}
+        contorni = None
         for m, c in ctx.items():
             try:
                 r = p["calcolo"](c)
@@ -394,6 +433,20 @@ def _fai(compito):
             risultati.append((AREA, p["id"], nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {m: round(w[m], 3) for m in w}))
         except Exception as e:
             errori.append(f"multi/{p['id']}/+{h}h: {type(e).__name__}: {e}")
+        if p["id"] in SPREAD:
+            sid, stit, sun, sliv, dove = SPREAD[p["id"]]
+            try:
+                base = {m: c[0] for m, c in cont.items()} if dove == "contorni" else campi
+                if len(base) >= 2:
+                    ps = dict(id=sid, titolo=stit, categoria="Affidabilità", unita=sun, stile=_stile_spread(sliv),
+                              aree=p["aree"])
+                    nomi = ", ".join(MODELLI[m]["nome"] for m in base)
+                    nome = f"{sid}_h{h:03d}.png"
+                    dis.disegna(os.path.join(G.USCITA, AREA, nome), _spread(base), ps, NOME, data, f"+{h}h",
+                                f"Disaccordo tra {nomi} · ora italiana ({ora_utc})", contorni=contorni)
+                    risultati.append((AREA, sid, nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {}))
+            except Exception as e:
+                errori.append(f"multi/{sid}/+{h}h: {type(e).__name__}: {e}")
     # «che tempo fa» del multimodello: dalle medie pesate di nuvole, temperatura, rugiada e pioggia
     pct = next((x for x in PARAMETRI if x["id"] == "che_tempo"), None)
     if pct and AREA in pct["aree"] and all(k in medie for k in ("N", "T", "Td", "P")):
