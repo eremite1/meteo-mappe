@@ -44,6 +44,17 @@ MODELLI = {
                    fonti={"*": ["dwd_icon_eu"]},
                    # Lazio aggiunto il 30 novembre 2026 (7 km: come ECMWF/UKMO sul Lazio)
                    aree={"lazio": (3, 72), "italia": (3, 120), "europa": (3, 120)}),   # ICON-EU arriva a 120 ore
+    # ENSEMBLE (30 novembre 2026): lo "spread" di ogni modello, cioè quanto le sue tante corse leggermente diverse
+    # (i "membri") sono in disaccordo. Si disegnano solo le mappe di affidabilità (e la media per pressione e quota).
+    "ecmwfens": dict(nome="ECMWF ENS", ris="9 km · 51 membri", sigma=12, min_ore=140,
+                     fonti={"*": ["ecmwf_ifs_europe_ensemble"]},
+                     aree={"italia": (6, 144), "europa": (6, 240)},
+                     solo={"spread_temperatura", "spread_pressione", "spread_raffiche"}),
+    "gefsens": dict(nome="GEFS ENS", ris="0,25° · media dei membri", sigma=18, min_ore=200,
+                    fonti={"*": ["ncep_hgefs025_ensemble_mean"]},
+                    aree={"italia": (6, 240), "europa": (6, 240)},
+                    solo={"spread_z500", "spread_pressione", "spread_t850", "spread_temperatura", "spread_pioggia_6h",
+                          "z500_t500", "pressione", "t850"}),
 }
 
 
@@ -533,6 +544,69 @@ P("anom_pioggia", "Precipitazioni rispetto alla norma", "Anomalie",
        colori=["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#fbf3e0", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"],
        extend="neither"), {"italia", "europa"}, _pioggia_norma)
 
+# --- Affidabilità: spread degli ensemble (ECMWF ENS con i 51 membri, GEFS con lo spread già calcolato) -------
+_COL_SPREAD = ["#ffffff", "#fff3b0", "#ffd166", "#ffa94d", "#f76707", "#e03131", "#c2255c", "#862e9c", "#5f3dc4", "#364fc7"]
+
+
+def _st_spread(liv):
+    return dict(livelli=liv, colori=_COL_SPREAD[:len(liv) - 1], extend="max")
+
+
+def _membri(c, var):
+    """Campi del controllo e dei membri dell'ensemble (ECMWF ENS): ne servono almeno 10."""
+    campi = []
+    for nome in [var] + [f"{var}_member{i:02d}" for i in range(1, 51)]:
+        if not c.ha(nome):
+            continue
+        campi.append(c.v(nome))
+    if len(campi) < 10:
+        raise KeyError(var + " (membri)")          # (KeyError: come un dato mancante, la mappa si salta)
+    return np.stack(campi)
+
+
+def _spread_ens(c, var, contorni=None):
+    if c.ha(var + "_spread"):                        # GEFS: spread già pronto
+        s = c.v(var + "_spread")
+        media = c.v(var) if contorni else None
+    else:                                            # ECMWF ENS: deviazione standard dei membri
+        pila = _membri(c, var)
+        s = np.nanstd(pila, axis=0)
+        media = np.nanmean(pila, axis=0) if contorni else None
+    return s, media
+
+
+def _spread_p(c, var, scala=1.0, passo_iso=None):
+    s, media = _spread_ens(c, var, contorni=passo_iso is not None)
+    s = s * scala
+    if var == "pressure_msl":                        # alcuni dati sono in Pa: lo spread in hPa non supera mai ~30
+        if np.nanmedian(s) > 30:
+            s = s / 100.0
+        if media is not None and np.nanmedian(media) > 5000:
+            media = media / 100.0
+    if passo_iso is None:
+        return s
+    return dict(campo=s, contorni=(c.liscia(media * scala, 1.5), None, passo_iso))
+
+
+_LIV_T = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+_ENS = {"italia", "europa"}
+P("spread_z500", "Affidabilità: spread del geopotenziale a 500 hPa", "Affidabilità",
+  "dam di disaccordo tra i membri · isoipse: media", _st_spread([0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15, 20]), _ENS,
+  lambda c: _spread_p(c, "geopotential_height_500hPa", 0.1, 4 if c.area == "europa" else 2))
+P("spread_pressione", "Affidabilità: spread della pressione", "Affidabilità",
+  "hPa di disaccordo tra i membri · isobare: media", _st_spread([0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12]), _ENS,
+  lambda c: _spread_p(c, "pressure_msl", 1.0, 4 if c.area == "europa" else 2))
+P("spread_t850", "Affidabilità: spread della temperatura a 850 hPa", "Affidabilità",
+  "°C di disaccordo tra i membri", _st_spread(_LIV_T), _ENS, lambda c: _spread_p(c, "temperature_850hPa"))
+P("spread_temperatura", "Affidabilità: spread della temperatura a 2 m", "Affidabilità",
+  "°C di disaccordo tra i membri", _st_spread(_LIV_T), _ENS, lambda c: _spread_p(c, "temperature_2m"))
+P("spread_raffiche", "Affidabilità: spread delle raffiche", "Affidabilità",
+  "km/h di disaccordo tra i membri", _st_spread([3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60]), _ENS,
+  lambda c: _spread_p(c, "wind_gusts_10m"))
+P("spread_pioggia_6h", "Affidabilità: spread della pioggia in 6 ore", "Affidabilità",
+  "mm di disaccordo tra i membri", _st_spread([1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 60]), _ENS,
+  lambda c: _spread_p(c, "precipitation"))
+
 # --- Macrocategorie (ordine e raggruppamento sulla pagina) -------------------------
 CATEGORIA_DI = {
     "Temperatura": ["temperatura", "delta_t24", "percepita", "humidex", "rugiada", "bulbo_umido", "umidita",
@@ -550,6 +624,8 @@ CATEGORIA_DI = {
                   "total_totals", "showalter", "lifted_index", "shear", "sweat"],
     "Anomalie": ["anom_t2m", "anom_t850", "anom_z500", "anom_pressione", "anom_pioggia"],
     "Suolo e agricoltura": ["gelate", "temperatura_suolo", "umidita_suolo", "evapotraspirazione", "incendi"],
+    "Affidabilità": ["spread_z500", "spread_pressione", "spread_t850", "spread_temperatura", "spread_raffiche",
+                     "spread_pioggia_6h"],
 }
 # parametri che hanno senso solo sulla terraferma: il mare li copre
 for _p in PARAMETRI:

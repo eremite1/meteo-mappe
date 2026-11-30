@@ -80,13 +80,19 @@ SPREAD = {
 }
 
 
-def _spread(campi):
-    """Deviazione standard tra i modelli, punto per punto (servono almeno 2 modelli nel punto)."""
-    pila = np.stack([np.asarray(c, dtype=float) for c in campi.values()])
-    n = np.isfinite(pila).sum(axis=0)
-    with np.errstate(invalid="ignore"):
-        s = np.nanstd(pila, axis=0)
-    return np.where(n >= 2, s, np.nan)
+def _spread(campi, w=None):
+    """Spread PESATO tra i modelli, punto per punto: i modelli che sbagliano meno (pagella) contano di piu'.
+    Deviazione standard pesata attorno alla media pesata; servono almeno 2 modelli nel punto."""
+    nomi = list(campi)
+    pila = np.stack([np.asarray(campi[m], dtype=float) for m in nomi])
+    pesi = np.array([(w or {}).get(m, 1.0) for m in nomi], dtype=float).reshape(-1, *([1] * (pila.ndim - 1)))
+    ok = np.isfinite(pila)
+    pw = np.where(ok, pesi, 0.0)
+    somma = pw.sum(axis=0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        media = np.where(ok, pila, 0.0).__mul__(pw).sum(axis=0) / somma
+        var = (pw * np.where(ok, pila - media, 0.0) ** 2).sum(axis=0) / somma
+    return np.where(ok.sum(axis=0) >= 2, np.sqrt(var), np.nan)
 
 
 FASCE = [(0, 12, "0-12 ore"), (12, 24, "12-24 ore"), (24, 48, "24-48 ore"), (48, 72, "48-72 ore"),
@@ -440,10 +446,10 @@ def _fai(compito):
                 if len(base) >= 2:
                     ps = dict(id=sid, titolo=stit, categoria="Affidabilità", unita=sun, stile=_stile_spread(sliv),
                               aree=p["aree"])
-                    nomi = ", ".join(MODELLI[m]["nome"] for m in base)
                     nome = f"{sid}_h{h:03d}.png"
-                    dis.disegna(os.path.join(G.USCITA, AREA, nome), _spread(base), ps, NOME, data, f"+{h}h",
-                                f"Disaccordo tra {nomi} · ora italiana ({ora_utc})", contorni=contorni)
+                    quote = " · ".join(f"{MODELLI[m]['nome']} {round(w.get(m, 0) * 100)}%" for m in sorted(base, key=lambda k: -w.get(k, 0)))
+                    dis.disegna(os.path.join(G.USCITA, AREA, nome), _spread({m: base[m] for m in base}, w), ps, NOME, data, f"+{h}h",
+                                f"Disaccordo pesato secondo la pagella: {quote} · ora italiana ({ora_utc})", contorni=contorni)
                     risultati.append((AREA, sid, nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {}))
             except Exception as e:
                 errori.append(f"multi/{sid}/+{h}h: {type(e).__name__}: {e}")

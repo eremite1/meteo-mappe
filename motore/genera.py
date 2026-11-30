@@ -801,8 +801,11 @@ def _fai_istante(compito):
         dis = _G["disegnatori"][area]
         data, ora_utc = testo_ora(t)
         cartella = os.path.join(USCITA, area)
+        solo = L.cfg.get("solo")                     # modelli ensemble: solo alcune mappe
         for p in PARAMETRI:
             if area not in p["aree"]:
+                continue
+            if solo and p["id"] not in solo:
                 continue
             if (area, p["id"]) in L.scale_corsa:
                 st = dict(p["stile"], livelli=L.scale_corsa[(area, p["id"])])
@@ -841,7 +844,7 @@ def _fai_istante(compito):
             except Exception as e:
                 if not isinstance(e, (Mancante, KeyError)):
                     errori.append(f"{area}/{p['id']}/+{h}h: {type(e).__name__}: {e}")
-        if area in ("lazio", "italia"):
+        if area in ("lazio", "italia") and not solo:     # gli ensemble non entrano nella pagella
             try:
                 punti += valori_punti(ctx, L, h, area)
             except Exception as e:
