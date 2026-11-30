@@ -562,7 +562,10 @@ def _membri(c, var):
     for nome in [var] + [f"{var}_member{i:02d}" for i in range(1, 51)]:
         if not c.ha(nome):
             continue
-        campi.append(c.v(nome))
+        x = c.v(nome)
+        if var == "pressure_msl" and np.nanmedian(x) > 5000:     # il controllo arriva in hPa, i membri in Pa
+            x = x / 100.0
+        campi.append(x)
     if len(campi) < 10:
         raise KeyError(var + " (membri)")          # (KeyError: come un dato mancante, la mappa si salta)
     return np.stack(campi)
