@@ -414,7 +414,7 @@ def prob_sopra(prev, sigma):
     return 100 * norm.cdf(prev / np.maximum(sigma, 1e-6))
 
 
-def disegna(lat, lon, campo, titolo, sotto, file, livelli, cmap, unita, punti_bassi=None):
+def disegna(lat, lon, campo, titolo, sotto, file, livelli, cmap, unita, punti_bassi=None, sbiadisci=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -426,6 +426,11 @@ def disegna(lat, lon, campo, titolo, sotto, file, livelli, cmap, unita, punti_ba
     cf = ax.contourf(lon, lat, campo, levels=livelli, cmap=cmap, extend="both", transform=ccrs.PlateCarree(), alpha=0.92)
     if punti_bassi is not None:
         ax.contourf(lon, lat, punti_bassi, levels=[0.5, 1.5], colors="none", hatches=["...."], transform=ccrs.PlateCarree())
+    if sbiadisci is not None:
+        # dove l'affidabilita' e' bassa i colori si sbiadiscono (invece dei puntini): piu' chiaro = meno affidabile
+        from matplotlib.colors import ListedColormap
+        velo = ListedColormap([(1, 1, 1, 0.7), (1, 1, 1, 0.5), (1, 1, 1, 0.25), (1, 1, 1, 0.0)])
+        ax.contourf(lon, lat, np.nan_to_num(sbiadisci), levels=[-9, 0.1, 0.2, 0.3, 9], cmap=velo, transform=ccrs.PlateCarree())
     ax.add_feature(cfeature.COASTLINE.with_scale("50m"), linewidth=0.6)
     ax.add_feature(cfeature.BORDERS.with_scale("50m"), linewidth=0.4, alpha=0.7)
     ax.plot(12.7856, 42.1606, "k*", ms=8, transform=ccrs.PlateCarree())

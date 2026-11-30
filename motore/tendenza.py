@@ -601,18 +601,17 @@ def main():
             voce[var] = box
             if a.prova:
                 continue
-            poco = (r2 < 0.2).astype(float)
             sotto = (f"Tendenza MeteoNerola al {oggi_d:%d/%m/%Y} · indici + clima recente" +
                      (f" + ECMWF a 46 giorni (peso {box['quota_ec46']}% sull'Italia centrale)" if dyn is not None else "") +
-                     " · puntinato: affidabilità bassa (correlazione < 0,2)")
+                     " · colori sbiaditi: affidabilità bassa")
             if var == "t":
                 st.disegna(lat, lon, prev2, f"Temperatura · {voce['nome']}", sotto, os.path.join(a.out, f"t_{num}.png"),
-                           np.arange(-2.5, 2.51, 0.25), "RdBu_r", "°C rispetto alla media 1991-2020", poco)
+                           np.arange(-2.5, 2.51, 0.25), "RdBu_r", "°C rispetto alla media 1991-2020", sbiadisci=r2)
                 voce["immagini"]["temperatura"] = f"t_{num}.png"
             else:
                 st.disegna(lat, lon, np.clip(100 * prev2 / np.maximum(clP, 0.2), -60, 60), f"Pioggia · {voce['nome']}", sotto,
                            os.path.join(a.out, f"p_{num}.png"), np.arange(-50, 51, 10), "BrBG",
-                           "% rispetto alla pioggia normale 1991-2020", poco)
+                           "% rispetto alla pioggia normale 1991-2020", sbiadisci=r2)
                 voce["immagini"]["pioggia"] = f"p_{num}.png"
                 st.disegna(lat, lon, r2, f"Affidabilità · {voce['nome']}",
                            "Correlazione stimata tra previsione e realtà (prove sul passato; per le prime settimane insieme a EC46)",
