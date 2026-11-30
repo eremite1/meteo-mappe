@@ -423,14 +423,30 @@ def disegna(lat, lon, campo, titolo, sotto, file, livelli, cmap, unita, punti_ba
     fig = plt.figure(figsize=(9, 7.2))
     ax = plt.axes(projection=ccrs.LambertConformal(central_longitude=12, central_latitude=50))
     ax.set_extent([-15, 40, 33, 68], crs=ccrs.PlateCarree())
-    cf = ax.contourf(lon, lat, campo, levels=livelli, cmap=cmap, extend="both", transform=ccrs.PlateCarree(), alpha=0.92)
-    if punti_bassi is not None:
-        ax.contourf(lon, lat, punti_bassi, levels=[0.5, 1.5], colors="none", hatches=["...."], transform=ccrs.PlateCarree())
-    if sbiadisci is not None:
-        # dove l'affidabilita' e' bassa i colori si sbiadiscono (invece dei puntini): piu' chiaro = meno affidabile
-        from matplotlib.colors import ListedColormap
-        velo = ListedColormap([(1, 1, 1, 0.7), (1, 1, 1, 0.5), (1, 1, 1, 0.25), (1, 1, 1, 0.0)])
-        ax.contourf(lon, lat, np.nan_to_num(sbiadisci), levels=[-9, 0.1, 0.2, 0.3, 9], cmap=velo, transform=ccrs.PlateCarree())
+    if sbiadisci is None:
+        cf = ax.contourf(lon, lat, campo, levels=livelli, cmap=cmap, extend="both", transform=ccrs.PlateCarree(), alpha=0.92)
+        if punti_bassi is not None:
+            ax.contourf(lon, lat, punti_bassi, levels=[0.5, 1.5], colors="none", hatches=["...."], transform=ccrs.PlateCarree())
+    else:
+        # colori a fasce come prima, ma mescolati col bianco dove l'affidabilita' e' bassa (piu' chiaro = meno affidabile)
+        from matplotlib.colors import BoundaryNorm
+        from scipy.interpolate import RegularGridInterpolator
+        ordine = np.argsort(lat)
+        la, lo = lat[ordine], lon
+        fi = RegularGridInterpolator((la, lo), np.asarray(campo)[ordine], bounds_error=False, fill_value=None)
+        ri = RegularGridInterpolator((la, lo), np.nan_to_num(np.asarray(sbiadisci))[ordine], bounds_error=False, fill_value=None)
+        LA, LO = np.meshgrid(np.arange(la.min(), la.max() + 0.01, 0.2), np.arange(lo.min(), lo.max() + 0.01, 0.2), indexing="ij")
+        q = np.column_stack([LA.ravel(), LO.ravel()])
+        F, R = fi(q).reshape(LA.shape), ri(q).reshape(LA.shape)
+        cm = plt.get_cmap(cmap, len(livelli) + 1)
+        norma = BoundaryNorm(livelli, cm.N, extend="both")
+        rgba = cm(norma(F))
+        velo = np.clip((0.3 - R) / 0.3, 0, 1)[..., None] * 0.75
+        rgba[..., :3] = rgba[..., :3] * (1 - velo) + velo
+        ax.imshow(rgba, origin="lower", extent=[lo.min(), lo.max(), la.min(), la.max()], transform=ccrs.PlateCarree(),
+                  interpolation="nearest", zorder=0)
+        from matplotlib.cm import ScalarMappable
+        cf = ScalarMappable(norm=norma, cmap=cm)
     ax.add_feature(cfeature.COASTLINE.with_scale("50m"), linewidth=0.6)
     ax.add_feature(cfeature.BORDERS.with_scale("50m"), linewidth=0.4, alpha=0.7)
     ax.plot(12.7856, 42.1606, "k*", ms=8, transform=ccrs.PlateCarree())
