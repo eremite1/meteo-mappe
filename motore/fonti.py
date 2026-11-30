@@ -133,8 +133,12 @@ def sottogriglia_o1280(bb):
     """Punti della O1280 dentro il riquadro bb = (lat0, lon0, lat1, lon1)."""
     if bb not in _SOTTO:
         lat, lon, _, _ = griglia_o1280()
-        m = (lat >= bb[0]) & (lat <= bb[2]) & (lon >= bb[1]) & (lon <= bb[3])
-        _SOTTO[bb] = (lat[m], lon[m])
+        idx = np.where((lat >= bb[0]) & (lat <= bb[2]) & (lon >= bb[1]) & (lon <= bb[3]))[0]
+        # in ogni riga (da nord a sud) i punti vanno da ovest a est in longitudine -180..180 (es. da -11 a 37):
+        # nella griglia completa invece partono da 0°, e l'ordine sbagliato faceva una "cucitura" a Greenwich
+        ordine = np.lexsort((lon[idx], -lat[idx]))
+        idx = idx[ordine]
+        _SOTTO[bb] = (lat[idx], lon[idx])
     return _SOTTO[bb]
 
 
