@@ -1,0 +1,17 @@
+name: esplora
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "script in strumenti/ da eseguire"
+        default: "esplora_era5.py"
+jobs:
+  esplora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with: {python-version: "3.11"}
+    - run: pip install -q fsspec s3fs omfiles numpy requests
+    - run: python strumenti/${{ inputs.script }}
