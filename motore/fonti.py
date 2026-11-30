@@ -5,6 +5,7 @@ Ogni file .om contiene TUTTI i parametri di un istante di previsione di un model
 Si leggono solo i parametri e il riquadro geografico che servono.
 """
 import os
+import re
 import json
 import time
 import numpy as np
@@ -33,6 +34,8 @@ def ultimo(dataset):
         j = r.json()
         j["bbox"] = _bbox(j.get("crs_wkt", ""))
         j["ridotta"] = "Reduced Gaussian" in j.get("crs_wkt", "")
+        m = re.search(r"Grid O(\d+)", j.get("crs_wkt", ""))
+        j["ordine"] = int(m.group(1)) if m else 1280
         return j
     except Exception:
         return None
@@ -104,14 +107,12 @@ def percorso(dataset, corsa, valido):
 # ---------------------------------------------------------------------------
 # Griglia ridotta gaussiana O1280 (ECMWF IFS 9 km)
 # ---------------------------------------------------------------------------
-_O1280 = None
+_GRIGLIE_O = {}
 
 
-def griglia_o1280():
-    """Coordinate dei 6.599.680 punti della griglia O1280, righe da nord a sud."""
-    global _O1280
-    if _O1280 is None:
-        n = 1280
+def griglia_o(n=1280):
+    """Coordinate dei punti della griglia ridotta gaussiana On (O1280 = 9 km, O320 = 36 km), righe da nord a sud."""
+    if n not in _GRIGLIE_O:
         x, _ = np.polynomial.legendre.leggauss(2 * n)
         lat_righe = np.degrees(np.arcsin(x))[::-1]
         lat, lon, inizio = [], [], [0]
@@ -122,8 +123,12 @@ def griglia_o1280():
             lo = np.arange(npt, dtype=np.float64) * 360.0 / npt
             lon.append(np.where(lo >= 180, lo - 360, lo).astype(np.float32))
             inizio.append(inizio[-1] + npt)
-        _O1280 = (np.concatenate(lat), np.concatenate(lon), np.array(inizio), lat_righe)
-    return _O1280
+        _GRIGLIE_O[n] = (np.concatenate(lat), np.concatenate(lon), np.array(inizio), lat_righe)
+    return _GRIGLIE_O[n]
+
+
+def griglia_o1280():
+    return griglia_o(1280)
 
 
 _SOTTO = {}
@@ -208,7 +213,7 @@ class FileOM:
             sel = (lon_s >= lo0) & (lon_s <= lo1) & (lat_s >= la0) & (lat_s <= la1)
             return lat_s[sel], lon_s[sel], dati[sel]
         if self.info["ridotta"]:
-            lat_p, lon_p, inizio, lat_righe = griglia_o1280()
+            lat_p, lon_p, inizio, lat_righe = griglia_o(self.info.get("ordine", 1280))
             righe = np.where((lat_righe >= la0) & (lat_righe <= la1))[0]
             a, b = inizio[righe[0]], inizio[righe[-1] + 1]
             dati = self._leggi(c, (slice(0, 1), slice(int(a), int(b)))).reshape(-1)

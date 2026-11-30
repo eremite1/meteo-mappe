@@ -50,6 +50,7 @@ INDICI = {
     "ENSO": ("El Niño (Niño 3.4)", "acque del Pacifico equatoriale più calde del normale (El Niño)"),
     "QBO": ("Oscillazione Quasi Biennale", "venti occidentali nella stratosfera equatoriale (30 hPa)"),
     "AMO": ("Oscillazione Multidecennale Atlantica", "Atlantico del nord più caldo del normale"),
+    "MEDSST": ("Mare Mediterraneo", "Mediterraneo più caldo del normale"),
     "VORTICE": ("Vortice polare stratosferico", "vortice polare più forte del normale (vento a 10 hPa, 60° N)"),
     "TREND": ("Tendenza di lungo periodo", "riscaldamento degli ultimi decenni"),
     "PERS": ("Persistenza", "anomalia del mese appena passato nello stesso punto"),
@@ -176,6 +177,43 @@ def leggi_vortice(n):
     return s
 
 
+ERSST = "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.ersst.v5/sst.mnmean.nc"
+
+
+def leggi_ersst(n):
+    """Dalla temperatura del mare ERSST v5 (NOAA, mensile, aggiornata ogni mese) due indici:
+    MEDSST = anomalia del Mediterraneo (30-46 N, 6 W-36 E): mare caldo = piu' energia per piogge e aria piu' mite;
+    AMO = Atlantico del nord (0-65 N, 80 W-0) senza la tendenza di lungo periodo (definizione classica).
+    Serve anche perche' la serie AMO della NOAA PSL si e' fermata nel 2023."""
+    med, amo = serie_vuota(n), serie_vuota(n)
+    try:
+        import xarray as xr
+        ds = xr.open_dataset(ERSST)
+        sst = ds["sst"].sel(time=slice(f"{ANNO0}-01-01", None))
+        sst = sst.assign_coords(lon=(((sst.lon + 180) % 360) - 180)).sortby("lon").sortby("lat")
+
+        def box(la0, la1, lo0, lo1):
+            b = sst.sel(lat=slice(la0, la1), lon=slice(lo0, lo1))
+            w = np.cos(np.radians(b.lat))
+            return b.weighted(w).mean(("lat", "lon")).load()
+        for serie, dati in ((med, box(30, 46, -6, 36)), (amo, box(0, 65, -80, 0))):
+            for tt, v in zip(dati["time"].values, dati.values):
+                d = np.datetime64(tt, "M").astype(object)
+                i = idx(d.year, d.month)
+                if 0 <= i < n and np.isfinite(v):
+                    serie[i] = float(v)
+        med = anomalia_mensile(med, n)
+        amo = anomalia_mensile(amo, n)
+        ok = np.isfinite(amo)
+        if ok.sum() > 120:                              # AMO: si toglie la retta di lungo periodo
+            x = np.arange(n)
+            c = np.polyfit(x[ok], amo[ok], 1)
+            amo = amo - np.polyval(c, x)
+    except Exception as e:
+        log("  ERSST non disponibile:", e)
+    return med, amo
+
+
 def anomalia_mensile(s, n):
     """Toglie la media 1991-2020 di ogni mese (per QBO e vortice, che non sono già anomalie)."""
     out = s.copy()
@@ -198,6 +236,11 @@ def scarica_indici(fino):
     qbo = np.where(np.isfinite(recente), recente, qbo)
     ind["QBO"] = anomalia_mensile(qbo, n)
     ind["AMO"] = leggi_psl("amon.us.data", n)
+    med, amo = leggi_ersst(n)
+    ind["MEDSST"] = med
+    ok_vecchia = np.isfinite(ind["AMO"])
+    if np.isfinite(amo).sum() > 120 and (not ok_vecchia.any() or np.where(ok_vecchia)[0].max() < n - 6):
+        ind["AMO"] = amo                                # la serie PSL e' ferma: si usa quella calcolata da ERSST
     ind["VORTICE"] = anomalia_mensile(leggi_vortice(n), n)
     for k, v in ind.items():
         ok = np.isfinite(v)
