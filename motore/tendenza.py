@@ -618,6 +618,9 @@ def main():
             prev_s, r_s, sig, contrib, c_ocn, K, punt = modello_eof(Xs[riga_ok], Y, O, anni[riga_ok], w, xs,
                                                                     np.nan_to_num(ocn_now[var]))
             sd_obs = Y.std(0)
+            # dove le prove sul passato dicono che gli indici non aiutano (correlazione sotto 0,2) l'anomalia si attenua
+            # verso la media: meglio dire "nella norma" che dare un segnale che nel passato non ha funzionato
+            prev_s = prev_s * np.clip(r_s / 0.2, 0, 1)
             # parte dinamica (EC46)
             if dyn is not None:
                 sk = np.mean([SKILL_EC46[var][s] for s in dyn["sett"]]) * dyn["copertura"]
