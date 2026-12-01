@@ -111,76 +111,130 @@ def serie_mjo(n):
     return r1, r2
 
 
-def rianalisi_anno(anno):
-    """Temperatura (°C) e pioggia (mm/giorno) sull'Europa e vento a 10 hPa / 60° N di un anno."""
-    import xarray as xr
+# ERA5 (Copernicus/ECMWF) dall'archivio pubblico di Open-Meteo: dal 1940 fino a ~5 giorni fa, ora per ora, 0,25°.
+# Si leggono solo le righe di latitudine ogni 1,5° e si fa la media di 6 punti in longitudine (celle 1,5° x 1,5°).
+ERA5 = "openmeteo/data/copernicus_era5/"
+E5_LAT = np.arange(30.0, 72.01, 1.5)
+E5_IX0, E5_NX = int((st.LON[0] + 180) * 4), 46
+E5_LON = st.LON[0] + 0.625 + 1.5 * np.arange(E5_NX)
+EPOCA = date(1970, 1, 1)
+
+
+def _s3():
+    import fsspec
+    return fsspec.filesystem("s3", anon=True)
+
+
+def _leggi_file(fs, percorso):
+    """Righe di latitudine dell'Europa da un file .om di ERA5: [righe, celle, ore] (media di 6 punti in longitudine)."""
+    import omfiles
+    from concurrent.futures import ThreadPoolExecutor
+
+    def riga(lat):
+        iy = int(round((lat + 90) * 4))
+        for prova in range(4):
+            try:
+                rd = omfiles.OmFileReader.from_fsspec(fs, percorso)
+                x = np.asarray(rd[iy:iy + 1, E5_IX0:E5_IX0 + 6 * E5_NX, :], dtype="float32")[0]
+                return x.reshape(E5_NX, 6, -1).mean(axis=1)
+            except Exception as e:  # noqa: BLE001
+                err = e
+        raise err
+    with ThreadPoolExecutor(29) as ex:
+        return np.stack(list(ex.map(riga, E5_LAT)))
+
+
+def _giornaliero(x, somma):
+    n = x.shape[-1] // 24
+    y = x[..., :n * 24].reshape(x.shape[0], x.shape[1], n, 24)
+    ok = np.isfinite(y).all(axis=-1)
+    v = y.sum(axis=-1) if somma else y.mean(axis=-1)
+    return np.where(ok, v, np.nan).transpose(2, 0, 1).astype("float32")
+
+
+def era5_anno(anno, fs, ultimo_chunk):
+    """Temperatura media (°C) e pioggia (mm) giornaliere di un anno, da ERA5."""
     out = {}
-    for chiave, (f, var) in {"T": (f"surface_gauss/air.2m.gauss.{anno}.nc", "air"),
-                             "P": (f"surface_gauss/prate.sfc.gauss.{anno}.nc", "prate")}.items():
-        da = xr.open_dataset(DATASET + f)[var]
-        da = da.assign_coords(lon=(((da.lon + 180) % 360) - 180)).sortby("lon").sortby("lat")
-        da = da.sel(lat=slice(*st.LAT), lon=slice(*st.LON)).load()
-        x = da.values.astype("float64")
-        if chiave == "T" and np.nanmean(x) > 100:
-            x = x - 273.15
-        if chiave == "P" and np.nanmean(x) < 0.01:
-            x = x * 86400.0
-        out[chiave] = (da["time"].values, x)
-        out["lat"], out["lon"] = da.lat.values, da.lon.values
+    for var, somma in (("temperature_2m", False), ("precipitation", True)):
+        if anno <= 2021:
+            ore = _leggi_file(fs, f"{ERA5}{var}/year_{anno}.om")
+        else:
+            h0 = (date(anno, 1, 1) - EPOCA).days * 24
+            h1 = (date(anno + 1, 1, 1) - EPOCA).days * 24
+            pezzi = []
+            for c in range(h0 // 504, min((h1 - 1) // 504, ultimo_chunk) + 1):
+                x = _leggi_file(fs, f"{ERA5}{var}/chunk_{c}.om")
+                a, b = max(h0, c * 504) - c * 504, min(h1, (c + 1) * 504) - c * 504
+                pezzi.append(x[:, :, a:b])
+            ore = np.concatenate(pezzi, axis=-1)
+        out[var] = _giornaliero(ore, somma)
+    g0 = gi(date(anno, 1, 1))
+    nd = out["temperature_2m"].shape[0]
+    validi = np.isfinite(out["temperature_2m"][:, 0, 0])
+    k = np.arange(g0, g0 + nd)[validi]
+    return {"k": k, "T": out["temperature_2m"][validi], "P": out["precipitation"][validi]}
+
+
+def ncep_vortice(anno):
+    """Vento zonale medio a 10 hPa e 60° N (rianalisi NCEP/NCAR: ERA5 di Open-Meteo non ha la stratosfera)."""
+    import xarray as xr
     u = xr.open_dataset(DATASET + f"pressure/uwnd.{anno}.nc")["uwnd"].sel(level=10, lat=60.0).mean("lon").load()
-    out["U10"] = (u["time"].values, u.values.astype("float64"))
-    return out
+    return np.array([gi(np.datetime64(t, "D").astype(object)) for t in u["time"].values]), u.values.astype("float64")
 
 
 def rianalisi(n, cache):
-    """Serie giornaliere dal 1950, anno per anno, memorizzate in `cache` (gli anni chiusi non si riscaricano)."""
+    """Serie giornaliere dal 1950 (ERA5 per temperatura e pioggia, NCEP/NCAR per il vortice), anno per anno, memorizzate
+    in `cache`: gli anni chiusi non si riscaricano; l'anno in corso si rilegge ogni giorno."""
+    import time
     os.makedirs(cache, exist_ok=True)
     oggi = datetime.now(timezone.utc).date()
-    T = P = lat = lon = None
+    fs = _s3()
+    nomi = [x.split("/")[-1] for x in fs.ls(ERA5 + "temperature_2m")]
+    ultimo_chunk = max(int(x[6:-3]) for x in nomi if x.startswith("chunk_"))
+    lat, lon = E5_LAT, E5_LON
+    T = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
+    P = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
     U = np.full(n, np.nan)
     for anno in range(1950, oggi.year + 1):
-        f = os.path.join(cache, f"r_{anno}.npz")
-        z = None
-        if os.path.exists(f):
-            z = dict(np.load(f))
-            completo = len(z["k"]) >= 365
-        else:
-            completo = False
-        if not completo and anno >= oggi.year - 1:
+        f = os.path.join(cache, f"e5_{anno}.npz")
+        z = dict(np.load(f)) if os.path.exists(f) else None
+        if z is None or (len(z["k"]) < 365 and anno >= oggi.year - 1):
+            t0 = time.time()
             try:
-                r = rianalisi_anno(anno)
-                z2 = {"k": np.array([gi(np.datetime64(t, "D").astype(object)) for t in r["T"][0]]),
-                      "T": r["T"][1].astype("float32"), "P": r["P"][1].astype("float32"),
-                      "kU": np.array([gi(np.datetime64(t, "D").astype(object)) for t in r["U10"][0]]), "U": r["U10"][1],
-                      "lat": r["lat"], "lon": r["lon"]}
-                if z is None or len(z2["k"]) >= len(z["k"]):
-                    z = z2
-                    np.savez_compressed(f, **z)
-                log(f"  rianalisi {anno}: {len(z['k'])} giorni")
-            except Exception as e:  # noqa: BLE001
-                log(f"  rianalisi {anno} non letta: {e}")
-        elif z is None:
-            try:
-                r = rianalisi_anno(anno)
-                z = {"k": np.array([gi(np.datetime64(t, "D").astype(object)) for t in r["T"][0]]),
-                     "T": r["T"][1].astype("float32"), "P": r["P"][1].astype("float32"),
-                     "kU": np.array([gi(np.datetime64(t, "D").astype(object)) for t in r["U10"][0]]), "U": r["U10"][1],
-                     "lat": r["lat"], "lon": r["lon"]}
+                z = era5_anno(anno, fs, ultimo_chunk)
                 np.savez_compressed(f, **z)
-                log(f"  rianalisi {anno}: scaricata ({len(z['k'])} giorni)")
+                log(f"  ERA5 {anno}: {len(z['k'])} giorni ({time.time() - t0:.0f} s)")
             except Exception as e:  # noqa: BLE001
-                log(f"  rianalisi {anno} non letta: {e}")
-        if z is None:
-            continue
-        if T is None:
-            lat, lon = z["lat"], z["lon"]
-            T = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
-            P = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
-        ok = (z["k"] >= 0) & (z["k"] < n)
-        T[z["k"][ok]] = z["T"][ok]
-        P[z["k"][ok]] = z["P"][ok]
-        okU = (z["kU"] >= 0) & (z["kU"] < n)
-        U[z["kU"][okU]] = z["U"][okU]
+                log(f"  ERA5 {anno} non letto: {e}")
+        if z is not None:
+            ok = (z["k"] >= 0) & (z["k"] < n)
+            T[z["k"][ok]] = z["T"][ok]
+            P[z["k"][ok]] = z["P"][ok]
+        # vortice polare: dai vecchi file NCEP memorizzati, oppure scaricato solo il vento a 10 hPa
+        fu = os.path.join(cache, f"r_{anno}.npz")
+        fv = os.path.join(cache, f"u_{anno}.npz")
+        kU = vU = None
+        if os.path.exists(fv):
+            zz = np.load(fv)
+            kU, vU = zz["kU"], zz["U"]
+        elif os.path.exists(fu):
+            zz = np.load(fu)
+            kU, vU = zz["kU"], zz["U"]
+            if len(kU) >= 365:
+                np.savez_compressed(fv, kU=kU, U=vU)
+        if (kU is None or len(kU) < 365) and anno >= oggi.year - 1 or kU is None:
+            try:
+                kU, vU = ncep_vortice(anno)
+                np.savez_compressed(fv, kU=kU, U=vU)
+            except Exception as e:  # noqa: BLE001
+                log(f"  vortice NCEP {anno} non letto: {e}")
+        if kU is not None:
+            okU = (kU >= 0) & (kU < n)
+            U[kU[okU]] = vU[okU]
+    # i vecchi file completi della rianalisi NCEP non servono piu': si tolgono per non gonfiare la memoria
+    for x in os.listdir(cache):
+        if x.startswith("r_"):
+            os.remove(os.path.join(cache, x))
     return T, P, U, lat, lon
 
 
@@ -629,7 +683,7 @@ def main():
               "fonti": ["ECMWF, previsioni a 46 giorni (EC46) tramite Open-Meteo, CC BY 4.0",
                         "NOAA CPC (NAO, AO, PNA giornalieri; EA, SCA, EA/WR, POL)", "Bureau of Meteorology (MJO)",
                         "NOAA PSL (ENSO, QBO, ERSST v5 per Atlantico e Mediterraneo)", "GFS (vortice polare di oggi)",
-                        "Rianalisi NCEP/NCAR (temperatura, pioggia, vortice polare dal 1950)"]}
+                        "ERA5 di Copernicus/ECMWF tramite Open-Meteo (temperatura e pioggia dal 1950, CC BY 4.0)", "Rianalisi NCEP/NCAR (vortice polare dal 1950)"]}
     with open(os.path.join(a.out, "tendenza.json"), "w") as f:
         json.dump(uscita, f, ensure_ascii=False, separators=(",", ":"))
     pagina = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tendenza.html")
