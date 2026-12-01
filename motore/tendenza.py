@@ -195,10 +195,13 @@ def rianalisi(n, cache):
     T = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
     P = np.full((n, len(lat), len(lon)), np.nan, dtype="float32")
     U = np.full(n, np.nan)
-    for anno in range(1950, oggi.year + 1):
+    inizio = time.time()
+    for anno in [oggi.year, oggi.year - 1] + list(range(oggi.year - 2, 1949, -1)):
         f = os.path.join(cache, f"e5_{anno}.npz")
         z = dict(np.load(f)) if os.path.exists(f) else None
-        if z is None or (len(z["k"]) < 365 and anno >= oggi.year - 1):
+        if z is None and time.time() - inizio > 140 * 60:
+            log(f"  ERA5 {anno}: rimandato al prossimo giro (tempo esaurito)")
+        elif z is None or (len(z["k"]) < 365 and anno >= oggi.year - 1):
             t0 = time.time()
             try:
                 z = era5_anno(anno, fs, ultimo_chunk)

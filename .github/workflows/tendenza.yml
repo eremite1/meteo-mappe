@@ -33,13 +33,20 @@ jobs:
         path: ~/.local/share/cartopy
         key: cartopy-naturalearth-v2
     - name: Rianalisi gia' scaricata (memorizzata)
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: cache_tendenza
         key: rianalisi-europa-${{ github.run_id }}
         restore-keys: rianalisi-europa-
     - name: Calcolo
+      timeout-minutes: 200
       run: python -m motore.tendenza --out uscita_tendenza --cache cache_tendenza ${{ inputs.prova && '--prova' || '' }}
+    - name: Salvo la memoria della rianalisi (anche se il calcolo si e' interrotto)
+      if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: cache_tendenza
+        key: rianalisi-europa-${{ github.run_id }}
     - name: Pubblico nel ramo tendenza
       if: ${{ !inputs.prova }}
       env:
