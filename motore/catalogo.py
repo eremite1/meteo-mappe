@@ -189,6 +189,16 @@ P("temperatura", "Temperatura a 2 m", "Temperatura", "°C", S_TEMP, TUTTE,
 P("delta_t24", "Variazione di temperatura in 24 ore", "Temperatura", "°C rispetto alla stessa ora del giorno prima (rosso più caldo, blu più freddo)",
   dict(livelli=livelli(-12, 12, 1), cmap=plt.get_cmap("RdBu_r"), extend="both"), TUTTE,
   lambda c: c.t2m() - c.prima(24).t2m())
+P("tmax_giorno", "Temperatura massima della giornata", "Temperatura", "°C · la più alta tra mezzanotte e mezzanotte (ora italiana)",
+  S_TEMP, TUTTE, lambda c: c.giorno("max"), stile_europa=S_TEMP_EU, giornata=True)
+P("tmin_giorno", "Temperatura minima della giornata", "Temperatura", "°C · la più bassa tra mezzanotte e mezzanotte (ora italiana)",
+  S_TEMP, TUTTE, lambda c: c.giorno("min"), stile_europa=S_TEMP_EU, giornata=True)
+P("delta_tmax", "Massima: variazione dal giorno prima", "Temperatura", "°C · massima del giorno meno quella del giorno prima (rosso più caldo)",
+  dict(livelli=livelli(-12, 12, 1), cmap=plt.get_cmap("RdBu_r"), extend="both"), TUTTE,
+  lambda c: c.giorno("max") - c.giorno("max", 1), giornata=True)
+P("delta_tmin", "Minima: variazione dal giorno prima", "Temperatura", "°C · minima del giorno meno quella del giorno prima (rosso più mite)",
+  dict(livelli=livelli(-12, 12, 1), cmap=plt.get_cmap("RdBu_r"), extend="both"), TUTTE,
+  lambda c: c.giorno("min") - c.giorno("min", 1), giornata=True)
 P("percepita", "Temperatura percepita", "Temperatura", "°C (vento e umidità)", S_TEMP, LOC,
   lambda c: C.temperatura_percepita(c.t2m(), c.ur2m(), c.vel("10m")))
 P("rugiada", "Punto di rugiada", "Temperatura", "°C",
@@ -616,7 +626,7 @@ P("spread_pioggia_6h", "Affidabilità: spread della pioggia in 6 ore", "Affidabi
 
 # --- Macrocategorie (ordine e raggruppamento sulla pagina) -------------------------
 CATEGORIA_DI = {
-    "Temperatura": ["temperatura", "delta_t24", "percepita", "humidex", "rugiada", "bulbo_umido", "umidita",
+    "Temperatura": ["temperatura", "tmax_giorno", "tmin_giorno", "delta_tmax", "delta_tmin", "delta_t24", "percepita", "humidex", "rugiada", "bulbo_umido", "umidita",
                     "inversione", "t925", "zero_termico", "quota_neve"],
     "Precipitazioni": ["pioggia", "tipo_precipitazione", "pioggia_isobare", "pioggia_6h", "pioggia_12h",
                        "pioggia_24h", "pioggia_totale", "rovesci",

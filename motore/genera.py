@@ -39,6 +39,8 @@ MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 GIORNI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
 VAR_ACCUMULO = ["precipitation", "showers", "snowfall_water_equivalent"]
+# negli istanti intermedi (quelli senza mappa) si salva anche la temperatura: serve per massima e minima della giornata
+VAR_INTERMEDIE = VAR_ACCUMULO + ["temperature_2m"]
 GRAD_MIN, GRAD_MAX, GRAD_STD = -0.0098, 0.0040, -0.0065
 
 
@@ -323,6 +325,19 @@ class Contesto:
             self.cache[chiave] = Contesto(self.L, self.area, t0)
         return self.cache[chiave]
 
+    def giorno(self, tipo, prima=0):
+        """Temperatura massima ("max") o minima ("min") della giornata italiana dell'istante, oppure (prima=1) del giorno
+        precedente. Una mappa per giorno: solo all'istante 'rappresentante' (il primo dalle 12 italiane in poi)."""
+        g = self.t.astimezone(ROMA).date()
+        info = self.L.giorni.get((self.area, g))
+        if not info or info["rapp"] != self.t:
+            raise Mancante("giornata")
+        if prima:
+            info = self.L.giorni.get((self.area, g - timedelta(days=prima)))
+            if not info:
+                raise Mancante("giornata precedente")
+        return info[tipo]
+
     def ha(self, nome):
         try:
             self._sorgente(nome)
@@ -566,6 +581,7 @@ class Lavoro:
         self.scale_corsa = {}
         self.disponibili = {}          # (ds, area, t) -> percorso del file salvato
         self.punti = {}                # area -> stazioni per la pagella (Lazio e Italia)
+        self.giorni = {}               # (area, data italiana) -> {"max", "min", "rapp"}
 
     # --- istanti da disegnare --------------------------------------------
     def istanti(self, area):
@@ -610,7 +626,7 @@ class Lavoro:
                 return f"{ds} {v}: {e}"
             try:
                 for area, cosa in lavori[chiave].items():
-                    nomi = VARIABILI_UTILI + self.cfg.get("variabili", []) if cosa == "tutto" else VAR_ACCUMULO
+                    nomi = VARIABILI_UTILI + self.cfg.get("variabili", []) if cosa == "tutto" else VAR_INTERMEDIE
                     salva = {}
                     lat = lon = None
                     for n in nomi:
@@ -692,7 +708,7 @@ class Lavoro:
         return self._zmod[chiave]
 
     # --- scale di colore adattate alla corsa (temperature) ---------------------
-    FAMIGLIE = {"temperature_2m": ["temperatura", "percepita", "bulbo_umido"],
+    FAMIGLIE = {"temperature_2m": ["temperatura", "percepita", "bulbo_umido", "tmax_giorno", "tmin_giorno"],
                 "temperature_850hPa": ["t850"], "temperature_500hPa": ["z500_t500"]}
 
     def calcola_scale(self):
@@ -761,6 +777,45 @@ class Lavoro:
                     cum = [np.where(visto, c, np.nan).astype(np.float32) for c in cum]
                 self._cum[(ds, area, nome)] = (cum, tempi)
                 self.coord_cum[(ds, area)] = (lat, lon)
+
+    # --- massima e minima di ogni giornata italiana ---------------------------------
+    def prepara_giorni(self):
+        """Per ogni giornata (mezzanotte-mezzanotte, ora italiana) coperta per intero dalla corsa con dati almeno ogni
+        3 ore: massima e minima della temperatura a 2 m (con la stessa correzione per la quota delle mappe)."""
+        for area in self.aree:
+            ds = self.fonti[area][0]
+            t_lim = self.corsa + timedelta(hours=self.cfg["aree"][area][1])
+            per = {}
+            for t in [x for x in self.tempi[ds] if self.corsa <= x <= t_lim]:
+                try:
+                    c = Contesto(self, area, t).t2m()
+                except (Mancante, KeyError):
+                    continue
+                finally:
+                    self.libera(t)
+                if not np.isfinite(c).any():
+                    continue
+                g = t.astimezone(ROMA).date()
+                v = per.get(g)
+                if v is None:
+                    per[g] = {"max": c.copy(), "min": c.copy(), "tempi": [t]}
+                else:
+                    v["max"] = np.fmax(v["max"], c)
+                    v["min"] = np.fmin(v["min"], c)
+                    v["tempi"].append(t)
+            ist = self.istanti(area)
+            for g, v in per.items():
+                inizio = datetime(g.year, g.month, g.day, tzinfo=ROMA).astimezone(timezone.utc)
+                fine = inizio + timedelta(hours=24)
+                tt = sorted(v["tempi"])
+                buchi = [(b - a).total_seconds() / 3600 for a, b in zip([inizio] + tt, tt + [fine])]
+                if max(buchi) > 3.01:
+                    continue                      # giornata non coperta per intero (o dati troppo radi)
+                rapp = [t for k, h, t in ist if t.astimezone(ROMA).date() == g and t.astimezone(ROMA).hour >= 12]
+                if not rapp:
+                    continue
+                self.giorni[(area, g)] = {"max": v["max"], "min": v["min"], "rapp": rapp[0]}
+            log(f"  giornate complete ({area}): {sorted(str(g) for (a, g) in self.giorni if a == area)}")
 
     def cumulata(self, area, nome):
         ds = self.fonti[area][0]
@@ -835,10 +890,14 @@ def _fai_istante(compito):
                     passo_eff = L.passo[area]
                     unita = unita.replace("nelle ore precedenti", f"nelle {passo_eff} ore precedenti" if passo_eff > 1 else "nell'ora precedente")
                 info = f"Modello {L.cfg['nome']} ({L.cfg.get('ris_aree', {}).get(area, L.cfg['ris'])}) · corsa {L.corsa:%d/%m %H} UTC · ora italiana ({ora_utc})"
-                if p["id"] in ("temperatura", "delta_t24", "percepita", "bulbo_umido", "gelate", "incendi") and area == "lazio" and L.terreno is not None:
+                if p["id"] in ("temperatura", "delta_t24", "percepita", "bulbo_umido", "gelate", "incendi", "tmax_giorno", "tmin_giorno", "delta_tmax", "delta_tmin") and area == "lazio" and L.terreno is not None:
                     info = f"Modello {L.cfg['nome']} ({L.cfg.get('ris_aree', {}).get(area, L.cfg['ris'])}) · dettaglio del terreno a 500 m · corsa {L.corsa:%d/%m %H} UTC"
                 nome = f"{p['id']}_h{h:03d}.png"
-                dis.disegna(os.path.join(cartella, nome), campo, p, L.cfg["nome"], data,
+                if p.get("giornata"):
+                    data_p = data.split(",")[0] + " · giornata intera"
+                else:
+                    data_p = data
+                dis.disegna(os.path.join(cartella, nome), campo, p, L.cfg["nome"], data_p,
                             f"+{h}h", info, contorni=contorni, frecce=frecce, unita=unita, extra=extra)
                 risultati.append((area, p["id"], nome, h, t.strftime("%Y-%m-%dT%H:%MZ")))
             except Exception as e:
@@ -874,6 +933,10 @@ def esegui(chiave, max_istanti=None, processi=None, aree=None):
     log("Scale di colore e cumulate di pioggia e neve...")
     L.calcola_scale()
     L.prepara_cumulate()
+    try:
+        L.prepara_giorni()
+    except Exception as e:  # noqa: BLE001
+        avviso(f"massime e minime della giornata non calcolate: {type(e).__name__}: {e}")
     log(f"  preparazione completata in {time.time() - t0:.0f} s")
 
     # compiti: raggruppo per istante (stesso file letto una volta per tutte le aree)

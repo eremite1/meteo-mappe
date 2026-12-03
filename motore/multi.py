@@ -41,7 +41,7 @@ NOME = "Multimodello"
 
 # parametro -> grandezza della pagella che decide i pesi ("G" = affidabilità generale)
 PESO_DA = {
-    "temperatura": "T", "delta_t24": "T", "percepita": "T", "humidex": "T", "t850": "T", "zero_termico": "T",
+    "temperatura": "T", "delta_t24": "T", "tmax_giorno": "T", "tmin_giorno": "T", "delta_tmax": "T", "delta_tmin": "T", "percepita": "T", "humidex": "T", "t850": "T", "zero_termico": "T",
     "rugiada": "Td", "umidita": "Td",
     "vento": "V", "raffiche": "V",
     "pioggia": "P", "neve": "P",
@@ -434,7 +434,7 @@ def _fai(compito):
             quote = " · ".join(f"{MODELLI[m]['nome']} {round(w[m] * 100)}%" for m in sorted(w, key=lambda k: -w[k]))
             info = f"Media pesata secondo la pagella: {quote} · ora italiana ({ora_utc})"
             nome = f"{p['id']}_h{h:03d}.png"
-            dis.disegna(os.path.join(G.USCITA, AREA, nome), campo, p, NOME, data, f"+{h}h", info,
+            dis.disegna(os.path.join(G.USCITA, AREA, nome), campo, p, NOME, (data.split(",")[0] + " · giornata intera") if p.get("giornata") else data, f"+{h}h", info,
                         contorni=contorni, frecce=frecce, unita=unita, extra=extra)
             risultati.append((AREA, p["id"], nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {m: round(w[m], 3) for m in w}))
         except Exception as e:
@@ -507,6 +507,10 @@ def esegui(area="lazio", processi=None):
         G.log(f"{m}: corsa {L.corsa:%Y-%m-%d %H} UTC, scarico i dati...")
         L.scarica()
         L.prepara_cumulate()
+        try:
+            L.prepara_giorni()
+        except Exception as e:  # noqa: BLE001
+            G.avviso(f"{m}: massime e minime della giornata non calcolate ({e})")
         lavori[m] = L
     if len(lavori) < 2:
         raise RuntimeError("servono almeno due modelli per il multimodello")
