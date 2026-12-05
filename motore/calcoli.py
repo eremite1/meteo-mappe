@@ -177,6 +177,36 @@ def rischio_gelate(t, ur, nuvole, vento_kmh):
     return np.clip(base + bonus, 0, 4)
 
 
+def punto_brina(t, ur):
+    """Punto di brina (°C): temperatura a cui l'aria diventa satura rispetto al ghiaccio (Magnus sul ghiaccio)."""
+    e = np.clip(ur, 1, 100) / 100.0 * 6.112 * np.exp(17.62 * t / (243.12 + t))
+    x = np.log(np.maximum(e, 1e-3) / 6.112)
+    return 272.62 * x / (22.46 - x)
+
+
+CLASSI_GELO = ["gelo secco (solo acqua)", "brina leggera", "brina diffusa", "gelata forte secca",
+               "gelata forte con brina"]
+
+
+def classe_gelo(t, ur, ts, vento_kmh, nuvole, umid_suolo=None):
+    """Classe di gelo (stessa regola del WRF di meteonerola):
+      0 nessun gelo
+      1 gelo secco: la superficie va sotto zero ma l'aria e' troppo secca per depositare la brina -> niente strato
+        bianco, ghiaccia solo dove c'e' gia' acqua (pozzanghere, rugiada, strade bagnate)
+      2 brina leggera            3 brina diffusa (strato bianco)
+      4 gelata forte secca       5 gelata forte con brina   (forte = aria a 2 m a -3 °C o meno)
+    t, ts in °C (aria a 2 m e superficie), ur in %, nuvole in %, umid_suolo in m3/m3 (primi cm)."""
+    tf = punto_brina(t, ur)
+    gelo = (ts <= 0) | (t <= 0.5)
+    margine = tf - ts
+    calmo = vento_kmh <= 12
+    secco_suolo = (umid_suolo < 0.10) if umid_suolo is not None else np.zeros(np.shape(t), dtype=bool)
+    brina_d = gelo & calmo & (margine >= 1.0) & (nuvole < 70) & ~secco_suolo
+    brina_l = gelo & calmo & (margine >= -1.0) & ~brina_d & ~(secco_suolo & (margine < 0.5))
+    forte = t <= -3
+    return np.select([forte & (brina_d | brina_l), forte, brina_d, brina_l, gelo], [5, 4, 3, 2, 1], 0).astype("float64")
+
+
 def fosberg(t, ur, vento_kmh):
     """Fosberg Fire Weather Index (0-100): pericolo meteorologico di incendi
     (senza memoria dei giorni precedenti)."""

@@ -210,11 +210,23 @@ P("bulbo_umido", "Temperatura di bulbo umido", "Temperatura", "°C", S_TEMP, LOC
 P("umidita", "Umidità relativa", "Temperatura", "%",
   dict(livelli=livelli(0, 100, 10), cmap=CMAP_UMIDO, extend="neither"), LOC,
   lambda c: c.ur2m())
-P("gelate", "Rischio gelate e brina", "Temperatura", "0 nessuno · 1 basso · 2 moderato · 3 alto · 4 molto alto",
-  dict(livelli=[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4.01],
-       colori=["#d6f0ff", "#a8d8f0", "#7cbde6", "#4f9ad6", "#2f6fc0", "#3d3da8", "#5b1f8f"],
-       extend="neither", ombra=True), LOC,
-  lambda c: C.rischio_gelate(c.t2m(), c.ur2m(), c.nuvole(), c.vel("10m")))
+def _gelate(c):
+    """Brina o gelo secco: la temperatura della superficie viene dal modello (differenza suolo-aria applicata alla
+    temperatura a 2 m corretta per la quota) oppure, se manca, dal raffreddamento con cielo sereno e vento debole."""
+    t, ur, nuv, vento = c.t2m(), c.ur2m(), c.nuvole(), c.vel("10m")
+    if c.ha("soil_temperature_0cm") or c.ha("soil_temperature_0_to_7cm"):
+        ts = t + np.clip(c.primo("soil_temperature_0cm", "soil_temperature_0_to_7cm") - c.v("temperature_2m"), -8, 1)
+    else:
+        ts = t - 3.5 * np.clip((60 - nuv) / 60, 0, 1) * np.clip((15 - vento) / 15, 0, 1)
+    sm = c.primo("soil_moisture_0_to_1cm", "soil_moisture_0_to_7cm", minimo=0) \
+        if (c.ha("soil_moisture_0_to_1cm") or c.ha("soil_moisture_0_to_7cm")) else None
+    return C.classe_gelo(t, ur, ts, vento, nuv, sm)
+
+
+P("gelate", "Brina e gelate", "Temperatura",
+  "brina solo con aria abbastanza umida vicino al suolo; con aria secca gelo secco (ghiaccia solo l'acqua già presente)",
+  dict(livelli=[0.5, 1.5, 2.5, 3.5, 4.5, 5.5], colori=["#b39ddb", "#bfe3ff", "#4f9fe6", "#6a3d9a", "#1f3f9a"],
+       extend="neither", ombra=True, etichette=C.CLASSI_GELO), LOC, _gelate)
 P("zero_termico", "Zero termico", "Temperatura", "metri di quota",
   dict(livelli=livelli(0, 4500, 250), cmap=plt.get_cmap("Spectral_r"), extend="max"), TUTTE,
   lambda c: c.zero_termico())
