@@ -63,6 +63,8 @@ jobs:
         for f in $(curl -fsSL "$F/indice.json" 2>/dev/null | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin).get('file',[])))" 2>/dev/null); do
           curl -fsSL --retry 3 -o "wrf/fisica/$f" "$F/$f" || rm -f "wrf/fisica/$f"
         done
+        # i due modelli nuovi di Nerola (MPAS e ICON-LAM), un solo dominio
+        for c in mpas iconlam; do curl -fsSL --retry 3 -o "wrf/${c}_d01.npz" "$U/$c/d01_tutto.npz" || rm -f "wrf/${c}_d01.npz"; done
         for c in iconeu icon2i; do for d in d01 d02; do
           curl -fsSL --retry 3 -o "wrf/${c}_${d}.npz" "$U/$c/${d}_tutto.npz" || rm -f "wrf/${c}_${d}.npz"
         done; done
@@ -79,7 +81,8 @@ jobs:
                 st.setdefault(r["id"], (r["id"], float(r["lat"]), float(r["lon"])))
         altri = [("wrf333m", "wrf/fine_d03.npz"), ("wrfgfs3km", "wrf/gfs_d01.npz"), ("wrfgfs1km", "wrf/gfs_d02.npz"),
                  ("wrficoneu3km", "wrf/iconeu_d01.npz"), ("wrficoneu1km", "wrf/iconeu_d02.npz"),
-                 ("wrficon2i3km", "wrf/icon2i_d01.npz"), ("wrficon2i1km", "wrf/icon2i_d02.npz")]
+                 ("wrficon2i3km", "wrf/icon2i_d01.npz"), ("wrficon2i1km", "wrf/icon2i_d02.npz"),
+                 ("wrfmpas3km", "wrf/mpas_d01.npz"), ("wrficonlam2km", "wrf/iconlam_d01.npz")]
         import glob, os
         altri += [("fis_" + os.path.basename(f)[:-4], f) for f in sorted(glob.glob("wrf/fisica/*.npz"))]
         out = V.wrf_punti("wrf/d01_tutto.npz", "wrf/d02_tutto.npz", list(st.values()), "punti", altri)

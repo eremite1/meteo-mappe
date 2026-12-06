@@ -27,7 +27,8 @@ NOMI = {"multi": "Multimodello", "media": "Media semplice", "icon2i": "ICON-2I",
         "ukmo": "UKMO", "gfs": "GFS", "iconeu": "ICON-EU", "wrf3km": "WRF 3 km · ECMWF", "wrf1km": "WRF 1 km · ECMWF",
         "wrf333m": "WRF 333 m", "wrfgfs3km": "WRF 3 km · GFS", "wrfgfs1km": "WRF 1 km · GFS",
         "wrficoneu3km": "WRF 3 km · ICON-EU", "wrficoneu1km": "WRF 1 km · ICON-EU",
-        "wrficon2i3km": "WRF 3 km · ICON-2I", "wrficon2i1km": "WRF 1 km · ICON-2I"}
+        "wrficon2i3km": "WRF 3 km · ICON-2I", "wrficon2i1km": "WRF 1 km · ICON-2I",
+        "wrfmpas3km": "MPAS 3 km · ECMWF", "wrficonlam2km": "ICON-LAM 2 km · ICON-EU"}
 ORDINE = list(NOMI)
 CITTA = {"RM": (12.4964, 41.9028), "LT": (12.9043, 41.4676), "FR": (13.3441, 41.6390), "RI": (12.8634, 42.4036),
          "VT": (12.1067, 42.4207), "Nerola": (12.7856, 42.1606)}

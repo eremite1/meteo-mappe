@@ -37,7 +37,8 @@ EXTRA = {"multi": ("Multimodello", "media pesata"), "media": ("Media semplice", 
          "wrf3km": ("WRF Nerola 3 km", "3 km"), "wrf1km": ("WRF Nerola 1 km", "1 km"),
          "wrf333m": ("WRF Nerola 333 m", "333 m"), "wrfgfs3km": ("WRF GFS 3 km", "3 km"), "wrfgfs1km": ("WRF GFS 1 km", "1 km"),
          "wrficoneu3km": ("WRF ICON-EU 3 km", "3 km"), "wrficoneu1km": ("WRF ICON-EU 1 km", "1 km"),
-         "wrficon2i3km": ("WRF ICON-2I 3 km", "3 km"), "wrficon2i1km": ("WRF ICON-2I 1 km", "1 km")}
+         "wrficon2i3km": ("WRF ICON-2I 3 km", "3 km"), "wrficon2i1km": ("WRF ICON-2I 1 km", "1 km"),
+         "wrfmpas3km": ("MPAS 3 km", "3 km"), "wrficonlam2km": ("ICON-LAM 2 km", "2 km")}
 # varianti di fisica del WRF (3 km): fis_<modello>_<f1..f4>
 _FORZ = {"ecmwf": "ECMWF", "gfs": "GFS", "iconeu": "ICON-EU", "icon2i": "ICON-2I"}
 _FIS = {"f1": "WSM6+MYNN", "f2": "Thompson+YSU", "f3": "Morrison+ACM2", "f4": "Thompson+MYJ",
