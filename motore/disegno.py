@@ -182,9 +182,15 @@ class Disegnatore:
             # valori vicini a zero lasciati trasparenti
             k = len(livelli) // 2
             campo_d = np.where((campo > livelli[k - 1]) & (campo < livelli[k]), np.nan, campo)
-        alpha = st.get("alpha", 0.85 if ombra else 0.92)
+        alpha = st.get("alpha", 0.85 if ombra else 0.95)
         mesh = ax.contourf(self.X, self.Y, campo_d, levels=livelli, cmap=cmap, norm=norm,
                            extend=st["extend"], alpha=alpha, transform=self.crs_disegno, zorder=1)
+        if self.ombra is not None and self.area != "europa" and not ombra:
+            # stile Meteo2: le ombre del rilievo sopra i colori, cosi' montagne e valli si vedono sempre
+            ov = np.zeros(self.ombra.shape + (4,))
+            ov[..., 3] = np.clip((1.0 - np.clip(self.ombra, 0, 1)) * 0.6, 0, 0.55)
+            ax.imshow(ov, extent=[self.lon[0], self.lon[-1], self.lat[0], self.lat[-1]], origin="lower",
+                      interpolation="bilinear", transform=pc, zorder=1.5)
 
         if contorni is not None:
             cf, cl, passo = contorni
@@ -229,13 +235,13 @@ class Disegnatore:
                               zorder=2 if st.get("solo_terra") else 0.6)
         ax.add_geometries(self.laghi, self.crs_geo, facecolor=COLORE_MARE, edgecolor="#5a7a99",
                           linewidth=0.4, zorder=2)
-        ax.add_geometries(self.coste, self.crs_geo, facecolor="none", edgecolor="#333333",
-                          linewidth=0.8 if self.area != "europa" else 0.6, zorder=3)
-        ax.add_geometries(self.stati, self.crs_geo, facecolor="none", edgecolor="#333333",
-                          linewidth=0.7, zorder=3)
+        ax.add_geometries(self.coste, self.crs_geo, facecolor="none", edgecolor="#000000",
+                          linewidth=1.0 if self.area != "europa" else 0.6, zorder=3)
+        ax.add_geometries(self.stati, self.crs_geo, facecolor="none", edgecolor="#000000",
+                          linewidth=0.8, zorder=3)
         if self.interni:
-            ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#555555",
-                              linewidth=0.4, zorder=3)
+            ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#2a2a2a",
+                              linewidth=0.5, zorder=3)
 
         if extra.get("centri") is not None:
             self._centri(ax, extra["centri"], file, campo)

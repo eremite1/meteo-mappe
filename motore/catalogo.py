@@ -108,9 +108,12 @@ def cm(colori, nome):
     return LinearSegmentedColormap.from_list(nome, colori)
 
 
-CMAP_TEMP = cm(["#2c0a4a", "#5b2a8c", "#3f4fbf", "#2f8fd8", "#5cc8e8", "#a6e6d8",
-                "#e9f7c7", "#fff3a6", "#ffd27a", "#ff9d4d", "#f45a2c", "#c41e3a",
-                "#7a0b2a"], "temp")
+# stile Meteo2 (stessa scala delle mappe del WRF): viola-blu il freddo, azzurro lo zero, verde il mite, giallo-rosso il caldo
+CMAP_TEMP = LinearSegmentedColormap.from_list("temp", [
+    (0 / 75, "#f0b4ff"), (5 / 75, "#c86eff"), (10 / 75, "#8c28dc"), (15 / 75, "#4b14b4"), (20 / 75, "#1e3cc8"),
+    (25 / 75, "#0a78f0"), (30 / 75, "#28b4ff"), (33 / 75, "#7ddcf5"), (36 / 75, "#3cc88c"), (40 / 75, "#64d23c"),
+    (44 / 75, "#c8e632"), (48 / 75, "#fff03c"), (52 / 75, "#ffc81e"), (56 / 75, "#ff8c14"), (60 / 75, "#f04614"),
+    (65 / 75, "#c81428"), (70 / 75, "#8c0a3c"), (75 / 75, "#5a0050")])
 CMAP_PIOGGIA = ["#c8e6ff", "#96cdff", "#5aaaf5", "#1e78dc", "#00b45a", "#5ad200",
                 "#c8e600", "#ffdc00", "#ffa000", "#ff3c00", "#c80078", "#800080"]
 # neve: si parte da un azzurro ciano ben visibile (non bianco, altrimenti si confonde col terreno)
