@@ -1,0 +1,30 @@
+name: Coordinate della griglia nativa di ICON-EU (una tantum)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  griglia:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-eccodes python3-numpy >/dev/null
+      - name: Scarica CLAT e CLON dal DWD e salva dati/griglia_icon_eu.npz
+        run: |
+          B=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p
+          R=$(curl -s -m 60 $B/CLAT/r/ | grep -o 'href="20[^"]*"' | sed 's/href=//;s/"//g;s#/##' | sort | tail -1)
+          echo "corsa $R"
+          wget -q "$B/CLAT/r/$R/s/PT000H00M.grib2" -O clat.grib2; wget -q "$B/CLON/r/$R/s/PT000H00M.grib2" -O clon.grib2
+          mkdir -p dati
+          python3 - <<'X'
+          import numpy as np, eccodes as ec
+          def leggi(f):
+              with open(f, "rb") as fh:
+                  g = ec.codes_grib_new_from_file(fh); v = ec.codes_get_values(g); ec.codes_release(g)
+              return v
+          la, lo = leggi("clat.grib2"), leggi("clon.grib2")
+          if np.abs(la).max() < 3.5: la, lo = np.degrees(la), np.degrees(lo)
+          np.savez_compressed("dati/griglia_icon_eu.npz", lat=la.astype("float32"), lon=lo.astype("float32"))
+          print("celle", la.size, la.min(), la.max(), lo.min(), lo.max())
+          X
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dati/griglia_icon_eu.npz && git commit -m "Coordinate della griglia nativa di ICON-EU (DWD)" && git push
