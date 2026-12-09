@@ -33,7 +33,8 @@ def ultimo(dataset):
             return None
         j = r.json()
         j["bbox"] = _bbox(j.get("crs_wkt", ""))
-        j["ridotta"] = "Reduced Gaussian" in j.get("crs_wkt", "")
+        j["nativa"] = "ICON Native Grid" in j.get("crs_wkt", "")     # triangoli di ICON: punti sparsi come la O1280
+        j["ridotta"] = "Reduced Gaussian" in j.get("crs_wkt", "") or j["nativa"]
         m = re.search(r"Grid O(\d+)", j.get("crs_wkt", ""))
         j["ordine"] = int(m.group(1)) if m else 1280
         return j
@@ -127,6 +128,22 @@ def griglia_o(n=1280):
     return _GRIGLIE_O[n]
 
 
+_GRIGLIE_ICON = {}
+
+
+def griglia_icon(n):
+    """Coordinate (lat, lon) delle celle della griglia nativa di ICON con n celle (ICON-EU: 768.608),
+    prese dal file dati/griglia_icon_eu.npz (scaricato dal DWD, workflow griglia-icon-eu)."""
+    if n not in _GRIGLIE_ICON:
+        f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dati", "griglia_icon_eu.npz")
+        z = np.load(f)
+        lat, lon = z["lat"].astype(np.float64), z["lon"].astype(np.float64)
+        if lat.size != n:
+            raise KeyError(f"griglia ICON con {n} celle non disponibile (ho {lat.size})")
+        _GRIGLIE_ICON[n] = (lat, lon)
+    return _GRIGLIE_ICON[n]
+
+
 def griglia_o1280():
     return griglia_o(1280)
 
@@ -204,6 +221,16 @@ class FileOM:
         c = self.rd.get_child_by_name(nome)
         lo0, lo1, la0, la1 = riquadro
         bb = self.info.get("bbox")
+        if self.info.get("nativa"):
+            # griglia a triangoli di ICON: si legge solo il tratto di file che contiene le celle del riquadro
+            lat_p, lon_p = griglia_icon(c.shape[-1])
+            dentro = np.where((lon_p >= lo0) & (lon_p <= lo1) & (lat_p >= la0) & (lat_p <= la1))[0]
+            if dentro.size == 0:
+                raise KeyError("riquadro fuori dal dominio del modello")
+            a, b = int(dentro[0]), int(dentro[-1]) + 1
+            sl = (slice(0, 1), slice(a, b)) if len(c.shape) == 2 else slice(a, b)
+            dati = self._leggi(c, sl).reshape(-1)[dentro - a]
+            return lat_p[dentro], lon_p[dentro], dati
         if self.info["ridotta"] and bb and (bb[0] > -89 or bb[2] < 89):
             # ritaglio regionale della O1280 (es. ECMWF ENS Europa): i punti sono quelli della griglia completa
             # che cadono nel suo riquadro, nello stesso ordine (verificato: 157.257 punti per l'Europa)

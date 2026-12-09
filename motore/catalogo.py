@@ -41,7 +41,7 @@ MODELLI = {
                        "europa": ["ncep_gfs013", "ncep_gfs025"]},
                 aree={"lazio": (3, 72), "italia": (3, 168), "europa": (3, 384)}),   # Europa fino a 16 giorni
     "iconeu": dict(nome="ICON-EU", ris="7 km", sigma=10, min_ore=90,
-                   fonti={"*": ["dwd_icon_eu"]},
+                   fonti={"*": ["dwd_icon_eu_native"]},
                    # Lazio aggiunto il 30 novembre 2026 (7 km: come ECMWF/UKMO sul Lazio)
                    aree={"lazio": (3, 72), "italia": (3, 120), "europa": (3, 120)}),   # ICON-EU arriva a 120 ore
     # ENSEMBLE (30 novembre 2026): lo "spread" di ogni modello, cioè quanto le sue tante corse leggermente diverse
