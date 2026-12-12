@@ -1,0 +1,152 @@
+{
+ "aggiornato": "2026-12-12T14:50Z",
+ "giorni": [
+  {
+   "giorno": "2026-12-12",
+   "completo": false,
+   "radar": {
+    "media": 0.8,
+    "max": 21.9,
+    "area": 14,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 3 km · ICON-2I",
+    73
+   ]
+  },
+  {
+   "giorno": "2026-12-11",
+   "completo": true,
+   "radar": {
+    "media": 7.3,
+    "max": 69.8,
+    "area": 83,
+    "nerola": 9.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "AROME",
+    73
+   ]
+  },
+  {
+   "giorno": "2026-12-10",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 1.7,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · GFS",
+    17
+   ]
+  },
+  {
+   "giorno": "2026-12-09",
+   "completo": true,
+   "radar": {
+    "media": 0.3,
+    "max": 6.5,
+    "area": 12,
+    "nerola": 1.2
+   },
+   "modelli": 30,
+   "migliore": [
+    "WRF 3 km · ECMWF · fisica 3",
+    51
+   ]
+  },
+  {
+   "giorno": "2026-12-08",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.1,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": [
+    "AROME",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-07",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 2.7,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": [
+    "AROME",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-06",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.1,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": [
+    "AROME",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-05",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.1,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": [
+    "WRF 3 km · ECMWF · fisica g1",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-04",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.0,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": null
+  },
+  {
+   "giorno": "2026-12-03",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.0,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 24,
+   "migliore": [
+    "ECMWF IFS",
+    0
+   ]
+  }
+ ]
+}
