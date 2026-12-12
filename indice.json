@@ -1,0 +1,61 @@
+{
+ "corsa": "2026121112",
+ "creato": "2026-12-12T01:51Z",
+ "giorni": [
+  {
+   "giorno": 1,
+   "da": "2026-12-11T12:00Z",
+   "a": "2026-12-12T12:00Z",
+   "nerola_efi": -0.4,
+   "nerola_sot": -3.13,
+   "immagini": {
+    "europa": "efi_tcwv_europa_g1.png",
+    "italia": "efi_tcwv_italia_g1.png"
+   }
+  },
+  {
+   "giorno": 2,
+   "da": "2026-12-12T12:00Z",
+   "a": "2026-12-13T12:00Z",
+   "nerola_efi": -0.57,
+   "nerola_sot": -3.38,
+   "immagini": {
+    "europa": "efi_tcwv_europa_g2.png",
+    "italia": "efi_tcwv_italia_g2.png"
+   }
+  },
+  {
+   "giorno": 3,
+   "da": "2026-12-13T12:00Z",
+   "a": "2026-12-14T12:00Z",
+   "nerola_efi": 0.03,
+   "nerola_sot": -2.19,
+   "immagini": {
+    "europa": "efi_tcwv_europa_g3.png",
+    "italia": "efi_tcwv_italia_g3.png"
+   }
+  },
+  {
+   "giorno": 4,
+   "da": "2026-12-14T12:00Z",
+   "a": "2026-12-15T12:00Z",
+   "nerola_efi": 0.04,
+   "nerola_sot": -2.01,
+   "immagini": {
+    "europa": "efi_tcwv_europa_g4.png",
+    "italia": "efi_tcwv_italia_g4.png"
+   }
+  },
+  {
+   "giorno": 5,
+   "da": "2026-12-15T12:00Z",
+   "a": "2026-12-16T12:00Z",
+   "nerola_efi": 0.23,
+   "nerola_sot": -1.66,
+   "immagini": {
+    "europa": "efi_tcwv_europa_g5.png",
+    "italia": "efi_tcwv_italia_g5.png"
+   }
+  }
+ ]
+}
