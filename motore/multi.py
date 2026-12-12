@@ -30,7 +30,8 @@ from .unica import classe_comune
 from .catalogo import PARAMETRI, MODELLI
 
 AREE_MULTI = {
-    "lazio": dict(componenti=["icon2i", "arome", "ecmwf", "ukmo", "gfs"], massimo=72, pagella="lazio"),
+    "lazio": dict(componenti=["icon2i", "arome", "ecmwf", "ukmo", "gfs", "iconeu"], massimo=72, pagella="lazio",
+                  wrf=True),
     "italia": dict(componenti=["icon2i", "ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
     "europa": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
 }
@@ -285,6 +286,87 @@ def media(campi, w, moltiplicativo=False, cella_km=None):
 
 # ---------------------------------------------------------------------------
 _M = {}
+
+# ---------------------------------------------------------------------------
+# WRF di Nerola nel multimodello (12 dicembre 2026): le varianti di fisica migliori nella pagella, ognuna SOLO per la
+# grandezza in cui va meglio: F3 e F4 (su ICON-EU) per la temperatura, F6 (su ICON-EU) per la pioggia.
+# Dati dal ramo "fisica" di wrf-nerola (WRF 3 km, 48 ore). Il peso lo decide la pagella, come per gli altri modelli.
+# ---------------------------------------------------------------------------
+URL_FISICA = "https://raw.githubusercontent.com/eremite1/wrf-nerola/fisica"
+WRF_MULTI = {
+    "fis_iconeu_f3": dict(file="iconeu_f3.npz", nome="WRF 3 km ICON-EU F3", grandezze=("T",)),
+    "fis_iconeu_f4": dict(file="iconeu_f4.npz", nome="WRF 3 km ICON-EU F4", grandezze=("T",)),
+    "fis_iconeu_f6": dict(file="iconeu_f6.npz", nome="WRF 3 km ICON-EU F6", grandezze=("P",)),
+}
+WRF_PARAMETRI = {"temperatura": ("T", 0), "pioggia": ("P", PASSO), "pioggia_6h": ("P", 6), "pioggia_12h": ("P", 12),
+                 "pioggia_24h": ("P", 24)}
+
+
+def nome_modello(m):
+    return WRF_MULTI[m]["nome"] if m in WRF_MULTI else MODELLI[m]["nome"]
+
+
+def carica_wrf(griglia, massimo_ore):
+    """Scarica le varianti WRF scelte e le porta sulla griglia dell'area (interpolazione lineare, fuori dal dominio
+    WRF nessun dato: li' comandano gli altri modelli). Ritorna {id: {"corsa": datetime, "T": {t: campo}, "cum": {t: campo}}}."""
+    import io
+    from datetime import datetime, timezone
+    from scipy.spatial import Delaunay
+    la, lo = griglia
+    LO, LA = np.meshgrid(lo, la)
+    dest = np.column_stack([LO.ravel(), LA.ravel()])
+    out = {}
+    for m, cfg in WRF_MULTI.items():
+        try:
+            r = requests.get(f"{URL_FISICA}/{cfg['file']}", timeout=120)
+            r.raise_for_status()
+            z = np.load(io.BytesIO(r.content))
+            tempi = [datetime.strptime(str(x), "%Y-%m-%d_%H:%M:%S").replace(tzinfo=timezone.utc) for x in z["tempi"]]
+            tri = Delaunay(np.column_stack([z["lon"].ravel(), z["lat"].ravel()]))
+            s = tri.find_simplex(dest)
+            dentro = s >= 0
+            X = tri.transform[s[dentro], :2]
+            b = np.einsum("ijk,ik->ij", X, dest[dentro] - tri.transform[s[dentro], 2])
+            bar = np.column_stack([b, 1 - b.sum(axis=1)])
+            vert = tri.simplices[s[dentro]]
+
+            def su_area(c):
+                v = np.full(dest.shape[0], np.nan, np.float32)
+                v[dentro] = (np.asarray(c, np.float64).ravel()[vert] * bar).sum(axis=1)
+                return v.reshape(LA.shape)
+
+            corsa = tempi[0]
+            d = {"corsa": corsa, "T": {}, "cum": {}}
+            cum = z["RAINC"] + z["RAINNC"]
+            for k, t in enumerate(tempi):
+                if t.hour % PASSO:
+                    continue
+                if "T" in cfg["grandezze"]:
+                    d["T"][t] = su_area(z["T2"][k] - 273.15)
+                if "P" in cfg["grandezze"]:
+                    d["cum"][t] = su_area(cum[k])
+            out[m] = d
+            G.log(f"{m}: WRF corsa {corsa:%Y-%m-%d %H} UTC, {len(tempi)} ore, aggiunto al multimodello")
+        except Exception as e:  # noqa: BLE001
+            G.avviso(f"{m}: WRF non disponibile per il multimodello ({e})")
+    return out
+
+
+def campo_wrf(m, pid, t):
+    """Campo del WRF m per il parametro pid all'istante t (None se non c'e')."""
+    d = (_M.get("wrf") or {}).get(m)
+    if not d or pid not in WRF_PARAMETRI:
+        return None
+    g, ore = WRF_PARAMETRI[pid]
+    if g not in WRF_MULTI[m]["grandezze"]:
+        return None
+    if g == "T":
+        return d["T"].get(t)
+    from datetime import timedelta
+    a, b = d["cum"].get(t), d["cum"].get(t - timedelta(hours=ore))
+    if a is None or b is None:
+        return None
+    return np.clip(a - b, 0, None)
 PUNTI_DA = {"T": "temperatura", "Td": "rugiada", "V": "vento", "P": "pioggia", "N": "nuvole"}
 
 
@@ -408,6 +490,12 @@ def _fai(compito):
                 cont[m] = contorni
             if frecce is not None:
                 fre[m] = frecce
+        if len(campi) >= 2 and p["id"] in WRF_PARAMETRI:
+            for m in _M.get("wrf") or {}:
+                c = campo_wrf(m, p["id"], t)
+                if c is not None and np.isfinite(c).any():
+                    campi[m] = c
+                    presenti[m] = int(round((t - _M["wrf"][m]["corsa"]).total_seconds() / 3600))
         if len(campi) < 2:
             continue
         w = pesi(pag, PESO_DA[p["id"]], {m: presenti[m] for m in campi})
@@ -431,7 +519,7 @@ def _fai(compito):
                 wf = {m: v / s for m, v in wf.items()}
                 frecce = (media({m: f[0] for m, f in fre.items()}, wf), media({m: f[1] for m, f in fre.items()}, wf))
             unita = p["unita"].replace("nelle ore precedenti", f"nelle {PASSO} ore precedenti")
-            quote = " · ".join(f"{MODELLI[m]['nome']} {round(w[m] * 100)}%" for m in sorted(w, key=lambda k: -w[k]))
+            quote = " · ".join(f"{nome_modello(m)} {round(w[m] * 100)}%" for m in sorted(w, key=lambda k: -w[k]))
             info = f"Media pesata secondo la pagella: {quote} · ora italiana ({ora_utc})"
             nome = f"{p['id']}_h{h:03d}.png"
             dis.disegna(os.path.join(G.USCITA, AREA, nome), campo, p, NOME, (data.split(",")[0] + " · giornata intera") if p.get("giornata") else data, f"+{h}h", info,
@@ -447,7 +535,7 @@ def _fai(compito):
                     ps = dict(id=sid, titolo=stit, categoria="Affidabilità", unita=sun, stile=_stile_spread(sliv),
                               aree=p["aree"])
                     nome = f"{sid}_h{h:03d}.png"
-                    quote = " · ".join(f"{MODELLI[m]['nome']} {round(w.get(m, 0) * 100)}%" for m in sorted(base, key=lambda k: -w.get(k, 0)))
+                    quote = " · ".join(f"{nome_modello(m)} {round(w.get(m, 0) * 100)}%" for m in sorted(base, key=lambda k: -w.get(k, 0)))
                     dis.disegna(os.path.join(G.USCITA, AREA, nome), _spread({m: base[m] for m in base}, w), ps, NOME, data, f"+{h}h",
                                 f"Disaccordo pesato secondo la pagella: {quote} · ora italiana ({ora_utc})", contorni=contorni)
                     risultati.append((AREA, sid, nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {}))
@@ -551,6 +639,8 @@ def esegui(area="lazio", processi=None):
     ultimo = max(t for t, h in compiti) if compiti else None
     fine = {m: f for m, f in fine.items() if ultimo is None or f < ultimo}
     _M.update(fine=fine)
+    if conf.get("wrf"):
+        _M["wrf"] = carica_wrf(griglia, massimo)
     _M.update(lavori=lavori, pagella=pag, corsa=ref, griglia=griglia, scale=scale, sezione=conf["pagella"],
               stazioni=stazioni, terreno=terreno, ombra=terreno["ombra"] if terreno is not None else None)
     _avvia()
