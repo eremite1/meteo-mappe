@@ -22,7 +22,7 @@ import requests
 from . import genera as G
 from .catalogo import PARAMETRI
 
-BASE = "https://data.ecmwf.int/forecasts"
+BASE = "https://storage.googleapis.com/ecmwf-open-data"   # copia su Google Cloud: molto piu' veloce di data.ecmwf.int
 CAMPI = {  # parametro ECMWF@livello -> (id della mappa, conversione del valore, passo isolinee italia/europa, colore isolinee)
     "gh@500": ("spread_z500", lambda x: x / 10.0, (2, 4), "#1a1a1a"),
     "t@850": ("spread_t850", lambda x: x - 273.15, (2, 4), "#17375e"),
