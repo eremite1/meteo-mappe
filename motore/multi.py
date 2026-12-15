@@ -63,20 +63,21 @@ _CMAP_SPREAD = ["#ffffff", "#fff3b0", "#ffd166", "#ffa94d", "#f76707", "#e03131"
 
 
 def _stile_spread(liv):
-    return dict(livelli=liv, colori=_CMAP_SPREAD[:len(liv) - 1], extend="max")
+    from .catalogo import _st_spread
+    return _st_spread(liv)
 
 
 # parametro di partenza -> (id, titolo, unità, livelli, da dove prendere il campo: "campo" o "contorni")
 SPREAD = {
-    "z500_t500": ("spread_z500", "Affidabilità: spread del geopotenziale a 500 hPa",
+    "z500_t500": ("spread_z500", "Spread geopotenziale 500 hPa",
                   "dam di disaccordo tra i modelli · isoipse: media pesata", [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15, 20], "contorni"),
-    "pressione": ("spread_pressione", "Affidabilità: spread della pressione",
+    "pressione": ("spread_pressione", "Spread pressione al suolo",
                   "hPa di disaccordo tra i modelli · isobare: media pesata", [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12], "campo"),
-    "t850": ("spread_t850", "Affidabilità: spread della temperatura a 850 hPa",
+    "t850": ("spread_t850", "Spread temperatura 850 hPa",
              "°C di disaccordo tra i modelli · isoipse: media pesata", [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], "campo"),
-    "temperatura": ("spread_temperatura", "Affidabilità: spread della temperatura a 2 m",
+    "temperatura": ("spread_temperatura", "Spread temperatura a 2 m",
                     "°C di disaccordo tra i modelli", [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], "campo"),
-    "pioggia_24h": ("spread_pioggia_24h", "Affidabilità: spread della pioggia in 24 ore",
+    "pioggia_24h": ("spread_pioggia_24h", "Spread pioggia in 24 ore",
                     "mm di disaccordo tra i modelli", [1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 60], "campo"),
 }
 

@@ -574,11 +574,21 @@ P("anom_pioggia", "Precipitazioni rispetto alla norma", "Anomalie",
        extend="neither"), {"italia", "europa"}, _pioggia_norma)
 
 # --- Affidabilità: spread degli ensemble (ECMWF ENS con i 51 membri, GEFS con lo spread già calcolato) -------
-_COL_SPREAD = ["#ffffff", "#fff3b0", "#ffd166", "#ffa94d", "#f76707", "#e03131", "#c2255c", "#862e9c", "#5f3dc4", "#364fc7"]
+# scala dello spread (15 dicembre 2026): sfumatura continua bianco -> azzurro -> verde -> giallo -> arancio -> rosso -> viola,
+# con 4 sotto-gradini tra un valore e l'altro (niente "scalini" netti); sulla barra solo i valori principali.
+_ANCORE_SPREAD = ["#ffffff", "#d7ecfb", "#8fcbe8", "#4fae86", "#b9d65b", "#f6e463", "#f9a43f", "#e8572e", "#b5163f", "#6b1b8f"]
 
 
-def _st_spread(liv):
-    return dict(livelli=liv, colori=_COL_SPREAD[:len(liv) - 1], extend="max")
+def _st_spread(liv, sotto=4):
+    from matplotlib.colors import LinearSegmentedColormap
+    fini = []
+    for a, b in zip(liv[:-1], liv[1:]):
+        fini += list(np.linspace(a, b, sotto + 1)[:-1])
+    fini.append(liv[-1])
+    cm = LinearSegmentedColormap.from_list("spread", _ANCORE_SPREAD)
+    n = len(fini) - 1
+    colori = [cm(i / max(n - 1, 1)) for i in range(n)]
+    return dict(livelli=[round(float(x), 3) for x in fini], colori=colori, extend="max", tacche=list(liv), alpha=0.9)
 
 
 def _membri(c, var):
@@ -607,9 +617,9 @@ def _spread_ens(c, var, contorni=None):
     return s, media
 
 
-def _spread_p(c, var, scala=1.0, passo_iso=None):
+def _spread_p(c, var, scala=1.0, passo_iso=None, sposta=0.0, colore="#1a1a1a"):
     s, media = _spread_ens(c, var, contorni=passo_iso is not None)
-    s = s * scala
+    s = c.liscia(s * scala, 1.2)                     # niente "quadretti" della griglia larga dell'ensemble
     if var == "pressure_msl":                        # alcuni dati sono in Pa: lo spread in hPa non supera mai ~30
         if np.nanmedian(s) > 30:
             s = s / 100.0
@@ -617,25 +627,28 @@ def _spread_p(c, var, scala=1.0, passo_iso=None):
             media = media / 100.0
     if passo_iso is None:
         return s
-    return dict(campo=s, contorni=(c.liscia(media * scala, 1.5), None, passo_iso))
+    return dict(campo=s, contorni=(c.liscia(media * scala + sposta, 1.5), None, passo_iso),
+                extra=dict(colore_contorni=colore, spessore_contorni=1.0, testo_contorni=8))
 
 
 _LIV_T = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
 _ENS = {"italia", "europa"}
-P("spread_z500", "Affidabilità: spread del geopotenziale a 500 hPa", "Affidabilità",
+P("spread_z500", "Spread geopotenziale 500 hPa", "Affidabilità",
   "dam di disaccordo tra i membri · isoipse: media", _st_spread([0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15, 20]), _ENS,
   lambda c: _spread_p(c, "geopotential_height_500hPa", 0.1, 4 if c.area == "europa" else 2))
-P("spread_pressione", "Affidabilità: spread della pressione", "Affidabilità",
+P("spread_pressione", "Spread pressione al suolo", "Affidabilità",
   "hPa di disaccordo tra i membri · isobare: media", _st_spread([0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12]), _ENS,
   lambda c: _spread_p(c, "pressure_msl", 1.0, 4 if c.area == "europa" else 2))
-P("spread_t850", "Affidabilità: spread della temperatura a 850 hPa", "Affidabilità",
-  "°C di disaccordo tra i membri", _st_spread(_LIV_T), _ENS, lambda c: _spread_p(c, "temperature_850hPa"))
-P("spread_temperatura", "Affidabilità: spread della temperatura a 2 m", "Affidabilità",
+P("spread_t850", "Spread temperatura 850 hPa", "Affidabilità",
+  "°C di disaccordo tra i membri · isoterme: media", _st_spread(_LIV_T), _ENS,
+  lambda c: _spread_p(c, "temperature_850hPa", 1.0, 4 if c.area == "europa" else 2,
+                      -273.15 if np.nanmedian(c.v("temperature_850hPa")) > 150 else 0.0, "#17375e"))
+P("spread_temperatura", "Spread temperatura a 2 m", "Affidabilità",
   "°C di disaccordo tra i membri", _st_spread(_LIV_T), _ENS, lambda c: _spread_p(c, "temperature_2m"))
-P("spread_raffiche", "Affidabilità: spread delle raffiche", "Affidabilità",
+P("spread_raffiche", "Spread raffiche di vento", "Affidabilità",
   "km/h di disaccordo tra i membri", _st_spread([3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60]), _ENS,
   lambda c: _spread_p(c, "wind_gusts_10m"))
-P("spread_pioggia_6h", "Affidabilità: spread della pioggia in 6 ore", "Affidabilità",
+P("spread_pioggia_6h", "Spread pioggia in 6 ore", "Affidabilità",
   "mm di disaccordo tra i membri", _st_spread([1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 60]), _ENS,
   lambda c: _spread_p(c, "precipitation"))
 

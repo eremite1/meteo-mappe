@@ -1002,6 +1002,18 @@ def esegui(chiave, max_istanti=None, processi=None, aree=None):
 
     scrivi_punti(punti)
 
+    # ECMWF ENS: spread fino a 360 ore (anche 500 e 850 hPa) dai dati aperti di ECMWF; sostituisce le stesse mappe
+    # fatte con Open-Meteo (che arriva solo a 144 ore e non ha le quote)
+    if chiave == "ecmwfens" and os.environ.get("SENZA_ECMWF_OD", "") != "1":
+        try:
+            from . import ens_ecmwf
+            r2, e2, _c2 = ens_ecmwf.esegui(L.aree, USCITA)
+            fatti = {(a, pid) for a, pid, *_ in r2}
+            tutti = [x for x in tutti if (x[0], x[1]) not in fatti] + r2
+            errori += e2[:30]
+        except Exception as e:  # noqa: BLE001
+            avviso(f"ECMWF ENS dati aperti non riusciti: {e}")
+
     # pioggia cumulata sulla griglia comune del Lazio, per la pagella unica contro il radar (motore/verifica.py)
     try:
         area_g = "lazio" if "lazio" in L.aree else ("italia" if "italia" in L.aree else None)   # ICON-EU non ha l'area Lazio

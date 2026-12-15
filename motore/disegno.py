@@ -257,6 +257,9 @@ class Disegnatore:
                             aspect=30, extend=st["extend"])
         cbar.set_label(unita or p["unita"], fontsize=8.5, fontweight="bold")
         cbar.ax.tick_params(labelsize=7.5)
+        if st.get("tacche"):
+            cbar.set_ticks(st["tacche"])
+            cbar.set_ticklabels([f"{x:g}" for x in st["tacche"]])
         if st.get("etichette"):
             # scala a categorie: scritte al posto dei numeri
             centri = [(livelli[i] + livelli[i + 1]) / 2 for i in range(len(livelli) - 1)]
