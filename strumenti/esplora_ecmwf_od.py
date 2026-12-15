@@ -1,26 +1,14 @@
-"""ECMWF open data: quali medie/spread (em/es) dell'ensemble ci sono e fino a quante ore."""
-import json, requests, datetime as D
-b = "https://data.ecmwf.int/forecasts"
-oggi = D.datetime.utcnow()
-for g in range(0, 2):
-    d = (oggi - D.timedelta(days=g)).strftime("%Y%m%d")
-    for hh in ("12", "00"):
-        u = f"{b}/{d}/{hh}z/ifs/0p25/enfo/"
-        r = requests.get(u, timeout=30)
-        print(u, r.status_code)
-        if r.status_code != 200:
-            continue
-        import re
-        nomi = sorted(set(re.findall(r'href="[^"]*?([^"/]+\.index)"', r.text)))
-        print(len(nomi), nomi[:3], nomi[-3:])
-        for n in [x for x in nomi if "-ef." in x][:1] + [x for x in nomi if "-ef." in x][-1:]:
-            t = requests.get(u + n, timeout=30).text.splitlines()
-            tipi = {}
-            for l in t:
-                j = json.loads(l)
-                if j.get("type") in ("em", "es"):
-                    tipi.setdefault(j["type"], set()).add(f"{j['param']}@{j.get('levelist','sfc')}")
-                else:
-                    tipi.setdefault(j.get("type"), set())
-            print(n, {k: sorted(v) for k, v in tipi.items()})
-        raise SystemExit
+"""ECMWF open data: campi dei membri (pf/cf) dell'ensemble, dimensioni e ore."""
+import json, requests, re, collections
+u = "https://data.ecmwf.int/forecasts/20261214/12z/ifs/0p25/enfo/"
+for st in ("24h", "240h", "360h"):
+    t = requests.get(u + f"20261214120000-{st}-enfo-ef.index", timeout=30).text.splitlines()
+    c = collections.Counter(); L = collections.defaultdict(int)
+    for l in t:
+        j = json.loads(l)
+        k = f"{j['type']}:{j['param']}@{j.get('levelist','sfc')}"
+        c[k] += 1; L[k] += j["_length"]
+    sel = {k: (c[k], round(L[k] / 1e6, 1)) for k in c if any(p in k for p in ("gh@500", "t@850", "msl@", "2t@"))}
+    print(st, "totale campi", len(t), sel)
+r = requests.get("https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/20261214/12z/ifs/0p25/enfo/20261214120000-24h-enfo-ef.index", timeout=30)
+print("S3", r.status_code)
