@@ -1,0 +1,155 @@
+{
+ "aggiornato": "2026-12-19T13:43Z",
+ "giorni": [
+  {
+   "giorno": "2026-12-19",
+   "completo": false,
+   "radar": {
+    "media": 18.5,
+    "max": 98.6,
+    "area": 100,
+    "nerola": 16.8
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · ICON-EU",
+    91
+   ]
+  },
+  {
+   "giorno": "2026-12-18",
+   "completo": true,
+   "radar": {
+    "media": 10.8,
+    "max": 76.9,
+    "area": 81,
+    "nerola": 4.5
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · ICON-2I",
+    88
+   ]
+  },
+  {
+   "giorno": "2026-12-17",
+   "completo": true,
+   "radar": {
+    "media": 1.0,
+    "max": 26.7,
+    "area": 30,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "ICON-2I",
+    70
+   ]
+  },
+  {
+   "giorno": "2026-12-16",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.6,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "ECMWF IFS",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-15",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.0,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · ECMWF",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-14",
+   "completo": true,
+   "radar": {
+    "media": 0.5,
+    "max": 21.8,
+    "area": 10,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 3 km · ICON-EU · fisica 1",
+    84
+   ]
+  },
+  {
+   "giorno": "2026-12-13",
+   "completo": true,
+   "radar": {
+    "media": 1.1,
+    "max": 25.1,
+    "area": 38,
+    "nerola": 1.8
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · ICON-2I",
+    89
+   ]
+  },
+  {
+   "giorno": "2026-12-12",
+   "completo": true,
+   "radar": {
+    "media": 0.8,
+    "max": 21.9,
+    "area": 14,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 3 km · ICON-2I",
+    71
+   ]
+  },
+  {
+   "giorno": "2026-12-11",
+   "completo": true,
+   "radar": {
+    "media": 7.3,
+    "max": 69.8,
+    "area": 83,
+    "nerola": 9.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "AROME",
+    73
+   ]
+  },
+  {
+   "giorno": "2026-12-10",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 1.7,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 41,
+   "migliore": [
+    "WRF 1 km · GFS",
+    17
+   ]
+  }
+ ]
+}
