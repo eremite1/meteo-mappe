@@ -1,14 +1,9 @@
-import requests, datetime as D
-r = requests.get("https://www.meteonerola.it/wp-content/uploads/meteonerola/registro/2026-12.csv", timeout=60, headers={"User-Agent": "MeteoNerola-controllo"})
-print("codice", r.status_code)
-righe = [l.split(";") for l in r.text.splitlines() if l.strip()]
-z = D.timezone(D.timedelta(hours=1))
-prec = None
-for p in righe:
-    t = D.datetime.fromtimestamp(int(p[0]), z)
-    if D.datetime(2026, 12, 19, 22, tzinfo=z) <= t <= D.datetime(2026, 12, 20, 9, 30, tzinfo=z):
-        buco = f"  <-- buco di {int((t - prec).total_seconds() // 60)} min" if prec and (t - prec).total_seconds() > 900 else ""
-        print(t.strftime("%d %H:%M"), p[1:4], buco)
-        prec = t
-x = requests.get("https://www.meteonerola.it/vue/raspberry.xml", timeout=60).text
-print("raspberry.xml:", x[:400])
+import requests
+H = {"User-Agent": "MeteoNerola-controllo"}
+for u in ["https://www.meteonerola.it/grafici/", "https://www.meteonerola.it/grafici/estrazione.php",
+          "https://www.meteonerola.it/vue/", "https://www.meteonerola.it/grafici/dati.txt", "https://www.meteonerola.it/template/"]:
+    try:
+        r = requests.get(u, timeout=60, headers=H)
+        print("==", u, r.status_code, len(r.text)); print(r.text[:1500].replace("\n", " | "))
+    except Exception as e:
+        print("==", u, e)
