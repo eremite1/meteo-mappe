@@ -6,6 +6,6 @@ r = requests.get("https://www.meteonerola.it/wp-content/uploads/meteonerola/regi
 z = D.timezone(D.timedelta(hours=1))
 ts = sorted({int(l.split(";")[0]) for l in r.text.splitlines() if l.strip()})
 for a, b in zip(ts, ts[1:]):
-    if b - a > 900 and b > 1797000000:
+    if b - a > 900 and b > 1796500000:
         print("buco", D.datetime.fromtimestamp(a, z), "->", D.datetime.fromtimestamp(b, z))
 print("righe stanotte 1:45-6:40:", sum(1 for t in ts if D.datetime(2026,12,20,1,45,tzinfo=z).timestamp() < t < D.datetime(2026,12,20,6,40,tzinfo=z).timestamp()))
