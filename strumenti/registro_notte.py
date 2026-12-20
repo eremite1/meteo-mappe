@@ -1,11 +1,10 @@
-import requests, datetime as D
+import requests, datetime as D, collections
 H = {"User-Agent": "MeteoNerola-controllo"}
-r = requests.get("https://www.meteonerola.it/vue/ultime48h.csv", timeout=60, headers=H); print("ultime48h", r.status_code, r.text[:200].replace("\n"," | "))
-r = requests.get("https://www.meteonerola.it/?mn_registra=1", timeout=60, headers=H); print("registra:", r.text[:200])
-r = requests.get("https://www.meteonerola.it/wp-content/uploads/meteonerola/registro/2026-12.csv", timeout=60, headers=H)
 z = D.timezone(D.timedelta(hours=1))
-ts = sorted({int(l.split(";")[0]) for l in r.text.splitlines() if l.strip()})
-for a, b in zip(ts, ts[1:]):
-    if b - a > 900 and b > 1796500000:
-        print("buco", D.datetime.fromtimestamp(a, z), "->", D.datetime.fromtimestamp(b, z))
-print("righe stanotte 1:45-6:40:", sum(1 for t in ts if D.datetime(2026,12,20,1,45,tzinfo=z).timestamp() < t < D.datetime(2026,12,20,6,40,tzinfo=z).timestamp()))
+r = requests.get("https://www.meteonerola.it/vue/ultime48h.csv", timeout=60, headers=H)
+L = r.text.splitlines(); print("ultime48h righe", len(L), "da", D.datetime.fromtimestamp(int(L[0].split(';')[0]), z), "ultima modifica", r.headers.get("Last-Modified"))
+r = requests.get("https://www.meteonerola.it/wp-content/uploads/meteonerola/registro/2026-12.csv", timeout=60, headers=H)
+ts = [int(l.split(";")[0]) for l in r.text.splitlines() if l.strip()]
+c = collections.Counter(ts); print("righe registro", len(ts), "doppioni", sum(v - 1 for v in c.values() if v > 1))
+r = requests.get("https://www.meteonerola.it/wp-content/uploads/meteonerola/registro/recupero.txt", timeout=60, headers=H); print("recupero.txt", r.status_code, r.text[:30])
+r = requests.get("https://www.meteonerola.it/wp-content/themes/meteonerola/style.css", timeout=60, headers=H); print([l for l in r.text.splitlines() if "Version" in l][:1])
