@@ -24,7 +24,25 @@ import numpy as np
 import requests
 
 OPENDAP = "https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/surface/pr_wtr.eatm.{anno}.nc"
-ECMWF = "https://data.ecmwf.int/forecasts/"
+ECMWF = "https://storage.googleapis.com/ecmwf-open-data/"   # copia su Google: piu' veloce e stabile di data.ecmwf.int
+ECMWF_RISERVA = "https://data.ecmwf.int/forecasts/"
+
+
+def _get(url, **kw):
+    """Scaricamento con piu' tentativi (le interruzioni di rete capitano) e copia di riserva su data.ecmwf.int."""
+    import time
+    ultimo = None
+    for prova in range(6):
+        u = url if prova < 4 else url.replace(ECMWF, ECMWF_RISERVA)
+        try:
+            r = requests.get(u, timeout=kw.pop("timeout", 120) if prova == 0 else 120, **kw)
+            if r.status_code in (200, 206):
+                return r
+            ultimo = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            ultimo = e
+        time.sleep(5 * (prova + 1))
+    raise RuntimeError(f"scaricamento non riuscito: {url} ({ultimo})")
 LAT = (25.0, 75.0)
 LON = (-35.0, 50.0)
 PERC = np.arange(1, 100)                  # percentili del clima
@@ -95,12 +113,12 @@ def scarica_tcwv(g, h, passo):
     """I 51 membri (50 perturbati + controllo) del vapore totale in colonna a una scadenza, ritagliati."""
     import eccodes
     base = f"{ECMWF}{g}/{h}z/ifs/0p25/enfo/{g}{h}0000-{passo}h-enfo-ef"
-    righe = [json.loads(r) for r in requests.get(base + ".index", timeout=60).text.splitlines() if r.strip()]
+    righe = [json.loads(r) for r in _get(base + ".index", timeout=60).text.splitlines() if r.strip()]
     pezzi = [r for r in righe if r.get("param") == "tcwv" and r.get("type") in ("pf", "cf")]
     campi = []
     for r in pezzi:
         a, n = int(r["_offset"]), int(r["_length"])
-        b = requests.get(base + ".grib2", headers={"Range": f"bytes={a}-{a + n - 1}"}, timeout=120).content
+        b = _get(base + ".grib2", headers={"Range": f"bytes={a}-{a + n - 1}"}).content
         msg = eccodes.codes_new_from_message(b)
         ni, nj = eccodes.codes_get(msg, "Ni"), eccodes.codes_get(msg, "Nj")
         v = eccodes.codes_get_values(msg).reshape(nj, ni)
