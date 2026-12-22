@@ -189,13 +189,16 @@ class Disegnatore:
             from matplotlib.cm import ScalarMappable
             from matplotlib.colors import Normalize
             ax.set_facecolor("#0b1d30")
+            ax.add_geometries(self.mare, self.crs_geo, facecolor="#0b1d30", edgecolor="none", zorder=0.25)
             ax.add_geometries(self.terra, self.crs_geo, facecolor="#33402c", edgecolor="none", zorder=0.3)
             est = [self.lon[0], self.lon[-1], self.lat[0], self.lat[-1]]
             if self.ombra is not None:
                 ov = np.zeros(self.ombra.shape + (4,))
                 ov[..., 3] = np.clip((1.0 - np.clip(self.ombra, 0, 1)) * 0.8, 0, 0.6)
                 ax.imshow(ov, extent=est, origin="lower", interpolation="bilinear", transform=pc, zorder=0.4)
-            v = np.clip(np.nan_to_num(campo, nan=0.0) / 100.0, 0, 1)
+            from scipy.ndimage import gaussian_filter
+            v = np.clip(gaussian_filter(np.nan_to_num(campo, nan=0.0).astype(np.float32),
+                                        {"lazio": 4, "italia": 1.5}.get(self.area, 0.8)) / 100.0, 0, 1)
             img = np.zeros(v.shape + (4,))
             img[..., 0] = img[..., 1] = img[..., 2] = 0.80 + 0.20 * v
             img[..., 3] = np.clip(v ** 0.85, 0, 0.97)

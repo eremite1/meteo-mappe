@@ -891,7 +891,7 @@ def _fai_istante(compito):
                     pa = passi.get(area, passi.get("*"))
                     if pa:
                         from scipy.ndimage import gaussian_filter
-                        sig = {"lazio": 5, "italia": 2, "europa": 1}.get(area, 1)
+                        sig = {"lazio": 14 if p["id"] == "temperatura" else 8, "italia": 2.5, "europa": 1.2}.get(area, 1)
                         base = np.where(np.isfinite(campo), campo, np.nanmean(campo))
                         contorni = (gaussian_filter(base.astype(np.float32), sig), None, pa)
                         extra = dict(extra or {}, colore_contorni="#1a1a1a", spessore_contorni=0.6, testo_contorni=7.5)
