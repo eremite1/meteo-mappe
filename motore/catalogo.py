@@ -27,23 +27,24 @@ MODELLI = {
     "ecmwf": dict(nome="ECMWF IFS", ris="9 km", sigma=12, min_ore=90,
                   fonti={"lazio": ["ecmwf_ifs", "ecmwf_ifs025"],
                          "italia": ["ecmwf_ifs", "ecmwf_ifs025"],
+                         "mediterraneo": ["ecmwf_ifs025"],
                          "europa": ["ecmwf_ifs025"]},
                   # Europa fino a 15 giorni (dopo 144 ore i dati sono ogni 6 ore: le mappe seguono da sole).
                   # Le corse delle 06 e 18 arrivano solo a 144 ore: per l'Europa si usa sempre l'ultima corsa lunga (00 o 12)
-                  aree={"lazio": (3, 72), "italia": (3, 168), "europa": (3, 360)},
+                  aree={"lazio": (3, 72), "italia": (3, 168), "mediterraneo": (3, 240), "europa": (3, 360)},
                   min_ore_aree={"europa": 300},
                   ris_aree={"europa": "0,25° ≈ 25 km"}),
     "ukmo": dict(nome="UKMO", ris="10 km", sigma=14, min_ore=90,
                  fonti={"*": ["ukmo_global_deterministic_10km"]},
-                 aree={"lazio": (3, 72), "italia": (3, 168), "europa": (3, 168)}),
+                 aree={"lazio": (3, 72), "italia": (3, 168), "mediterraneo": (3, 168), "europa": (3, 168)}),
     "gfs": dict(nome="GFS", ris="13 km", sigma=18, min_ore=90,
                 fonti={"lazio": ["ncep_gfs013", "ncep_gfs025"], "italia": ["ncep_gfs013", "ncep_gfs025"],
                        "europa": ["ncep_gfs013", "ncep_gfs025"]},
-                aree={"lazio": (3, 72), "italia": (3, 168), "europa": (3, 384)}),   # Europa fino a 16 giorni
+                aree={"lazio": (3, 72), "italia": (3, 168), "mediterraneo": (3, 240), "europa": (3, 384)}),   # Europa fino a 16 giorni
     "iconeu": dict(nome="ICON-EU", ris="7 km", sigma=10, min_ore=90,
                    fonti={"*": ["dwd_icon_eu_native"]},
                    # Lazio aggiunto il 30 novembre 2026 (7 km: come ECMWF/UKMO sul Lazio)
-                   aree={"lazio": (3, 72), "italia": (3, 120), "europa": (3, 120)}),   # ICON-EU arriva a 120 ore
+                   aree={"lazio": (3, 72), "italia": (3, 120), "mediterraneo": (3, 120), "europa": (3, 120)}),   # ICON-EU arriva a 120 ore
     # ENSEMBLE (30 novembre 2026): lo "spread" di ogni modello, cioè quanto le sue tante corse leggermente diverse
     # (i "membri") sono in disaccordo. Si disegnano solo le mappe di affidabilità (e la media per pressione e quota).
     "ecmwfens": dict(nome="ECMWF ENS", ris="9 km · 51 membri", sigma=12, min_ore=140,
@@ -89,6 +90,15 @@ AREE = {
                           "Venezia": (12.33, 45.44), "Cagliari": (9.11, 39.22),
                           "Reggio C.": (15.65, 38.11), "Pescara": (14.21, 42.46),
                           "Ancona": (13.52, 43.62), "Genova": (8.93, 44.41)}),
+    # (22/12/2026) Mediterraneo centrato sull'Italia: dalla Spagna alla Turchia, dalle Alpi al Nord Africa
+    "mediterraneo": dict(nome="Mediterraneo", extent=[-8.0, 33.0, 29.5, 48.5], passo=0.1,
+                         dati=[-17.0, 42.0, 24.0, 55.0],
+                         proiezione="lambert", centro=(12.5, 39.0), scala_coste="50m",
+                         confini="stati", frecce_ogni=1.1, figsize=(10, 6.9),
+                         citta={"Roma": (12.50, 41.90), "Madrid": (-3.70, 40.42), "Barcellona": (2.17, 41.39),
+                                "Marsiglia": (5.37, 43.30), "Algeri": (3.06, 36.75), "Tunisi": (10.18, 36.81),
+                                "Tripoli": (13.19, 32.89), "Atene": (23.73, 37.98), "Istanbul": (28.98, 41.01),
+                                "Milano": (9.19, 45.46), "Palermo": (13.36, 38.12), "Belgrado": (20.46, 44.79)}),
     "europa": dict(nome="Europa", extent=[-20.0, 40.0, 33.0, 68.0], passo=0.2,
                    dati=[-52.0, 78.0, 24.0, 80.0],     # più ampia: la proiezione mostra anche gli angoli
                    proiezione="lambert", centro=(10.0, 50.0), scala_coste="50m",
@@ -157,7 +167,7 @@ S_NEVE_SUOLO = dict(livelli=[1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 200],
 # con chiavi: campo, contorni=(campo, livelli), frecce=(u, v).
 # Se un dato necessario manca, il contesto solleva un'eccezione e la mappa viene saltata.
 # ---------------------------------------------------------------------------
-TUTTE = {"lazio", "italia", "europa"}
+TUTTE = {"lazio", "italia", "mediterraneo", "europa"}
 LOC = {"lazio", "italia"}
 PARAMETRI = []
 
@@ -173,11 +183,11 @@ def _isobare(c, liscia):
 
 
 def _liscia_isobare(c):
-    return {"lazio": 16, "italia": 6, "europa": 1.5}[c.area]
+    return {"lazio": 16, "italia": 6, "mediterraneo": 3, "europa": 1.5}[c.area]
 
 
 def _passo_isobare(c):
-    return {"lazio": 1, "italia": 2, "europa": 4}[c.area]
+    return {"lazio": 1, "italia": 2, "mediterraneo": 4, "europa": 4}[c.area]
 
 
 def _livelli_da(campo, passo):
@@ -242,7 +252,7 @@ P("quota_neve", "Quota neve", "Temperatura", "metri di quota",
 P("pioggia", "Precipitazioni", "Precipitazioni", "mm nelle ore precedenti", S_PIOGGIA, TUTTE,
   lambda c: c.acc("precipitation"))
 P("pioggia_isobare", "Precipitazioni e isobare", "Precipitazioni", "mm nelle ore precedenti · isobare in hPa",
-  S_PIOGGIA, {"italia", "europa"},
+  S_PIOGGIA, {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=c.acc("precipitation"),
                  contorni=(_isobare(c, _liscia_isobare(c)), None, _passo_isobare(c))))
 P("pioggia_totale", "Precipitazioni totali", "Precipitazioni", "mm dall'inizio della previsione",
@@ -268,7 +278,7 @@ P("vento_850", "Vento a 850 hPa (~1500 m)", "Vento", "km/h",
   TUTTE, lambda c: dict(campo=c.vel("850hPa"), frecce=c.uv("850hPa")))
 P("getto", "Corrente a getto (300 hPa)", "Vento", "km/h a circa 9000 m",
   dict(livelli=[80, 100, 120, 140, 160, 180, 200, 220, 250, 280, 320], cmap=CMAP_VENTO, extend="max"),
-  {"italia", "europa"}, lambda c: dict(campo=c.vel(c.livello_getto()), frecce=c.uv(c.livello_getto())))
+  {"italia", "mediterraneo", "europa"}, lambda c: dict(campo=c.vel(c.livello_getto()), frecce=c.uv(c.livello_getto())))
 
 # --- Nuvole, pressione, visibilità -----------------------------------------
 S_NUV = dict(livelli=[10, 20, 30, 40, 50, 60, 70, 80, 90, 100], cmap=CMAP_NUVOLE, extend="neither", ombra=True)
@@ -333,7 +343,7 @@ def _sinottica(c):
 P("sinottica", "Carta sinottica", "Quota", "fronti, masse d'aria, getto, isobare e centri di pressione (analisi automatica)",
   dict(livelli=[0, 1, 2], colori=["#000000", "#000000"], extend="neither"), {"europa"}, _sinottica)
 P("z500_t500", "Geopotenziale e temperatura a 500 hPa", "Quota", "°C a 500 hPa · isoipse in decametri",
-  dict(livelli=livelli(-44, -4, 2), cmap=CMAP_TEMP, extend="both"), {"italia", "europa"},
+  dict(livelli=livelli(-44, -4, 2), cmap=CMAP_TEMP, extend="both"), {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=c.v("temperature_500hPa"),
                  contorni=(c.liscia(c.v("geopotential_height_500hPa"), 1) / 10, None,
                            4 if c.area == "europa" else 2)))
@@ -358,7 +368,7 @@ P("acqua_precipitabile", "Acqua precipitabile", "Quota", "mm di vapore nella col
   lambda c: c.v("total_column_integrated_water_vapour", minimo=0))
 P("temperatura_mare", "Temperatura del mare", "Quota", "°C in superficie",
   dict(livelli=livelli(6, 30, 1), cmap=CMAP_TEMP, extend="both", solo_mare=True),
-  {"italia", "europa"}, lambda c: c.v("sea_surface_temperature"))
+  {"italia", "mediterraneo", "europa"}, lambda c: c.v("sea_surface_temperature"))
 P("strato_limite", "Altezza dello strato rimescolato", "Quota", "metri",
   dict(livelli=[100, 200, 300, 500, 750, 1000, 1500, 2000, 2500, 3000],
        cmap=plt.get_cmap("YlGnBu"), extend="max"), LOC,
@@ -540,20 +550,20 @@ from . import clima as CL
 
 S_ANOM_T = dict(livelli=livelli(-14, 14, 1), cmap=plt.get_cmap("RdBu_r"), extend="both")
 P("anom_t850", "Anomalia di temperatura a 850 hPa", "Anomalie",
-  "°C rispetto alla media 1991-2020 dello stesso giorno (rosso più caldo, blu più freddo)", S_ANOM_T, {"italia", "europa"},
+  "°C rispetto alla media 1991-2020 dello stesso giorno (rosso più caldo, blu più freddo)", S_ANOM_T, {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=c.v("temperature_850hPa") - CL.area("t850", c),
                  contorni=(c.liscia(c.v("geopotential_height_500hPa"), 1) / 10, None, 4)))
 P("anom_t2m", "Anomalia di temperatura a 2 m (media del giorno)", "Anomalie",
   "°C della media del giorno (ore 6, 12, 18, 24 UTC) rispetto alla media 1991-2020, a scala regionale (circa 150 km) · rosso più caldo, blu più freddo",
-  S_ANOM_T, {"italia", "europa"}, lambda c: _anom_t2m(c))
+  S_ANOM_T, {"italia", "mediterraneo", "europa"}, lambda c: _anom_t2m(c))
 P("anom_z500", "Anomalia di geopotenziale a 500 hPa", "Anomalie",
   "decametri rispetto alla media 1991-2020 (rosso alta pressione in quota, blu saccature) · isoipse in dam",
-  dict(livelli=livelli(-36, 36, 3), cmap=plt.get_cmap("RdBu_r"), extend="both"), {"italia", "europa"},
+  dict(livelli=livelli(-36, 36, 3), cmap=plt.get_cmap("RdBu_r"), extend="both"), {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=(c.v("geopotential_height_500hPa") - CL.area("z500", c)) / 10,
                  contorni=(c.liscia(c.v("geopotential_height_500hPa"), 1) / 10, None, 4)))
 P("anom_pressione", "Anomalia di pressione al livello del mare", "Anomalie",
   "hPa rispetto alla media 1991-2020 · isobare in hPa",
-  dict(livelli=livelli(-30, 30, 2), cmap=plt.get_cmap("PuOr_r"), extend="both"), {"italia", "europa"},
+  dict(livelli=livelli(-30, 30, 2), cmap=plt.get_cmap("PuOr_r"), extend="both"), {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=_isobare(c, 0) - CL.area("mslp", c),
                  contorni=(_isobare(c, _liscia_isobare(c)), None, _passo_isobare(c))))
 
@@ -591,7 +601,7 @@ P("anom_pioggia", "Precipitazioni rispetto alla norma", "Anomalie",
   "% della pioggia normale 1991-2020 dall'inizio della previsione (100 = nella norma)",
   dict(livelli=[0, 10, 25, 50, 75, 90, 110, 150, 200, 300, 1001],
        colori=["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#fbf3e0", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"],
-       extend="neither"), {"italia", "europa"}, _pioggia_norma)
+       extend="neither"), {"italia", "mediterraneo", "europa"}, _pioggia_norma)
 
 # --- Affidabilità: spread degli ensemble (ECMWF ENS con i 51 membri, GEFS con lo spread già calcolato) -------
 # scala dello spread (15 dicembre 2026): sfumatura continua bianco -> azzurro -> verde -> giallo -> arancio -> rosso -> viola,
@@ -652,7 +662,7 @@ def _spread_p(c, var, scala=1.0, passo_iso=None, sposta=0.0, colore="#1a1a1a"):
 
 
 _LIV_T = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
-_ENS = {"italia", "europa"}
+_ENS = {"italia", "mediterraneo", "europa"}
 P("spread_z500", "Spread geopotenziale 500 hPa", "Affidabilità",
   "dam di disaccordo tra i membri · isoipse: media", _st_spread([0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15, 20]), _ENS,
   lambda c: _spread_p(c, "geopotential_height_500hPa", 0.1, 4 if c.area == "europa" else 2))

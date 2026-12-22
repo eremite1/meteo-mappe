@@ -33,6 +33,7 @@ AREE_MULTI = {
     "lazio": dict(componenti=["icon2i", "arome", "ecmwf", "ukmo", "gfs", "iconeu"], massimo=72, pagella="lazio",
                   wrf=True),
     "italia": dict(componenti=["icon2i", "ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
+    "mediterraneo": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
     "europa": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
 }
 AREA = "lazio"       # area in elaborazione (impostata da esegui)
@@ -376,7 +377,7 @@ PUNTI_DA = {"T": "temperatura", "Td": "rugiada", "V": "vento", "P": "pioggia", "
 # il dettaglio fine (rilievi, piccole celle) viene sempre dai modelli ad alta risoluzione.
 # Cosi' la nitidezza non cambia quando cambiano i pesi.
 # ---------------------------------------------------------------------------
-CELLA_KM = {"lazio": 0.5, "italia": 3.0, "europa": 20.0}
+CELLA_KM = {"lazio": 0.5, "italia": 3.0, "mediterraneo": 10.0, "europa": 20.0}
 SCALA_KM = 14.0          # sotto questa scala comanda il dettaglio dei modelli fini (~ maglia del modello piu' grossolano)
 ALTA_RIS_KM = 3.0        # modelli considerati "ad alta risoluzione" (ICON-2I, AROME)
 

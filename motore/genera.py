@@ -80,7 +80,7 @@ def riquadro_area(area, margine=None):
     if "dati" in AREE[area] and margine is None:
         return list(AREE[area]["dati"])
     e = AREE[area]["extent"]
-    m = margine if margine is not None else {"lazio": 0.4, "italia": 1.0, "europa": 4.0}[area]
+    m = margine if margine is not None else {"lazio": 0.4, "italia": 1.0, "mediterraneo": 2.0, "europa": 4.0}[area]
     return [e[0] - m, e[1] + m, e[2] - m, e[3] + m]
 
 
@@ -912,7 +912,7 @@ def _fai_istante(compito):
                     pa = passi.get(area, passi.get("*"))
                     if pa:
                         from scipy.ndimage import gaussian_filter
-                        sig = {"lazio": 14 if p["id"] == "temperatura" else 8, "italia": 2.5, "europa": 1.2}.get(area, 1)
+                        sig = {"lazio": 14 if p["id"] == "temperatura" else 8, "italia": 2.5, "mediterraneo": 1.5, "europa": 1.2}.get(area, 1)
                         base = np.where(np.isfinite(campo), campo, np.nanmean(campo))
                         contorni = (gaussian_filter(base.astype(np.float32), sig), None, pa)
                         extra = dict(extra or {}, colore_contorni="#1a1a1a", spessore_contorni=0.6, testo_contorni=7.5)
@@ -945,9 +945,9 @@ def _fai_istante(compito):
 
 # ---------------------------------------------------------------------------
 # parametri con le isolinee automatiche: passo per area
-ISOLINEE = {"temperatura": {"lazio": 2, "italia": 2, "europa": 4},
-            "zero_termico": {"*": 250, "europa": 500},
-            "quota_neve": {"*": 250, "europa": 500}}
+ISOLINEE = {"temperatura": {"lazio": 2, "italia": 2, "mediterraneo": 4, "europa": 4},
+            "zero_termico": {"*": 250, "mediterraneo": 500, "europa": 500},
+            "quota_neve": {"*": 250, "mediterraneo": 500, "europa": 500}}
 
 
 def esegui(chiave, max_istanti=None, processi=None, aree=None):

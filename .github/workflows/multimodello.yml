@@ -34,7 +34,7 @@ jobs:
     steps:
     - id: a
       run: |
-        A="${{ github.event.inputs.aree || 'lazio,italia,europa' }}"
+        A="${{ github.event.inputs.aree || 'lazio,italia,mediterraneo,europa' }}"
         echo "aree=$(echo "$A" | tr -d ' ' | python3 -c 'import sys,json; print(json.dumps([x for x in sys.stdin.read().strip().split(",") if x]))')" >> "$GITHUB_OUTPUT"
 
   calcola:

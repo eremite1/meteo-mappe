@@ -42,7 +42,7 @@ def main(ramo, nuove):
         for pu in glob.glob(os.path.join(cartella, "punti_*.csv")) + glob.glob(os.path.join(cartella, "griglia_*.npz")):
             shutil.copy(pu, os.path.join(ramo, os.path.basename(pu)))
     # tengo solo le aree previste per il modello
-    previste = {"lazio", "italia", "europa"} if indice["modello"] == "multi" else set(MODELLI[indice["modello"]]["aree"])
+    previste = {"lazio", "italia", "mediterraneo", "europa"} if indice["modello"] == "multi" else set(MODELLI[indice["modello"]]["aree"])
     for area in list(indice["aree"]):
         if area not in previste:
             indice["aree"].pop(area)
