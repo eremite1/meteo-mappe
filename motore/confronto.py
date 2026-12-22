@@ -25,7 +25,7 @@ from motore import verifica as V
 GIORNI_TENUTI = 10
 ORE_PRIMA = 72              # corse partite fino a 3 giorni prima
 NOMI = {"multi": "Multimodello", "icon2i": "ICON-2I", "arome": "AROME", "ecmwf": "ECMWF IFS", "ukmo": "UKMO", "gfs": "GFS",
-        "iconeu": "ICON-EU", "wrf3km": "WRF 3 km · ECMWF", "wrf1km": "WRF 1 km · ECMWF", "wrf333m": "WRF 333 m · ECMWF",
+        "iconeu": "ICON-EU", "wrf3km": "WRF 3 km · ECMWF", "wrf1km": "WRF 1 km · ECMWF", "wrf333m": "WRF 333 m · ICON-EU",
         "wrfgfs3km": "WRF 3 km · GFS", "wrfgfs1km": "WRF 1 km · GFS", "wrficoneu3km": "WRF 3 km · ICON-EU",
         "wrficoneu1km": "WRF 1 km · ICON-EU", "wrficon2i3km": "WRF 3 km · ICON-2I", "wrficon2i1km": "WRF 1 km · ICON-2I",
         "wrfmpas3km": "MPAS 3 km · ECMWF", "wrficonlam2km": "ICON-LAM 2 km · ICON-EU"}

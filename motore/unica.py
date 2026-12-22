@@ -58,7 +58,7 @@ REGISTRO = {
     "iconeu": ("ICON-EU", "7 km", "Modelli", 7), "gfs": ("GFS", "13 km", "Modelli", 13),
     "multi": ("Multimodello", "media pesata", "Multimodello", 2), "media": ("Media semplice", "pesi uguali", "Multimodello", 2),
     "wrf3km": ("WRF 3 km · ECMWF", "3 km", "WRF Nerola", 3), "wrf1km": ("WRF 1 km · ECMWF", "1 km", "WRF Nerola", 1),
-    "wrf333m": ("WRF 333 m · ECMWF", "333 m", "WRF Nerola", 0.33),
+    "wrf333m": ("WRF 333 m · ICON-EU", "333 m", "WRF Nerola", 0.33),
     "wrfcorretto": ("WRF corretto", "corretto con stazioni e radar", "WRF Nerola", 1),
     "wrfmpas3km": ("MPAS 3 km · ECMWF", "3 km", "WRF Nerola", 3),
     "wrficonlam2km": ("ICON-LAM 2 km · ICON-EU", "2 km", "WRF Nerola", 2),

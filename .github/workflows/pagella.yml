@@ -68,6 +68,16 @@ jobs:
         for c in iconeu icon2i; do for d in d01 d02; do
           curl -fsSL --retry 3 -o "wrf/${c}_${d}.npz" "$U/$c/${d}_tutto.npz" || rm -f "wrf/${c}_${d}.npz"
         done; done
+        # dal 23/12/2026 il WRF principale (radice del ramo) e' quello su ICON-EU, e quello su ECMWF sta in ecmwf/:
+        # ogni WRF resta col suo nome in pagella (wrf3km/wrf1km = ECMWF, wrficoneu3km/1km = ICON-EU)
+        FZ=$(curl -fsSL "$U/indice.json" 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin).get('forzante',''))" 2>/dev/null || true)
+        echo "forzante del WRF principale: ${FZ:-?}"
+        if [ "${FZ#ICON}" != "$FZ" ]; then
+          for d in d01 d02; do
+            [ -f "wrf/${d}_tutto.npz" ] && mv "wrf/${d}_tutto.npz" "wrf/iconeu_${d}.npz"
+            curl -fsSL --retry 3 -o "wrf/${d}_tutto.npz" "$U/ecmwf/${d}_tutto.npz" || rm -f "wrf/${d}_tutto.npz"
+          done
+        fi
         ls -la wrf
         if [ -f wrf/d01_tutto.npz ]; then
           python - <<'PY'
