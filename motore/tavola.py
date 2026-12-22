@@ -26,7 +26,7 @@ COLORI = ["#c8e6ff", "#96cdff", "#5aaaf5", "#1e78dc", "#00b45a", "#5ad200",
 NOMI = {"multi": "Multimodello", "media": "Media semplice", "icon2i": "ICON-2I", "arome": "AROME", "ecmwf": "ECMWF IFS",
         "ukmo": "UKMO", "gfs": "GFS", "iconeu": "ICON-EU", "wrf3km": "WRF 3 km · ECMWF", "wrf1km": "WRF 1 km · ECMWF",
         "wrf333m": "WRF 333 m", "wrfgfs3km": "WRF 3 km · GFS", "wrfgfs1km": "WRF 1 km · GFS",
-        "wrficoneu3km": "WRF 3 km · ICON-EU", "wrficoneu1km": "WRF 1 km · ICON-EU",
+        "wrficoneu3km": "WRF 3 km · ICON-EU", "wrficoneug3km": "WRF 3 km · ICON-EU · dominio grande", "wrficoneug1km": "WRF 1 km · ICON-EU · dominio grande", "wrficoneu1km": "WRF 1 km · ICON-EU",
         "wrficon2i3km": "WRF 3 km · ICON-2I", "wrficon2i1km": "WRF 1 km · ICON-2I",
         "wrfmpas3km": "MPAS 3 km · ECMWF", "wrficonlam2km": "ICON-LAM 2 km · ICON-EU"}
 ORDINE = list(NOMI)

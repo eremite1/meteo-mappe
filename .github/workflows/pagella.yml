@@ -68,13 +68,16 @@ jobs:
         for c in iconeu icon2i; do for d in d01 d02; do
           curl -fsSL --retry 3 -o "wrf/${c}_${d}.npz" "$U/$c/${d}_tutto.npz" || rm -f "wrf/${c}_${d}.npz"
         done; done
-        # dal 23/12/2026 il WRF principale (radice del ramo) e' quello su ICON-EU, e quello su ECMWF sta in ecmwf/:
-        # ogni WRF resta col suo nome in pagella (wrf3km/wrf1km = ECMWF, wrficoneu3km/1km = ICON-EU)
-        FZ=$(curl -fsSL "$U/indice.json" 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin).get('forzante',''))" 2>/dev/null || true)
-        echo "forzante del WRF principale: ${FZ:-?}"
+        # dal 23/12/2026 il WRF principale (radice del ramo) e' quello su ICON-EU col dominio esterno grande, quello su
+        # ECMWF sta in ecmwf/ e ICON-EU col dominio normale in iconeu/. Ogni WRF resta col suo nome in pagella:
+        # wrf3km/wrf1km = ECMWF, wrficoneu3km/1km = ICON-EU dominio normale, wrficoneug3km/1km = principale (dominio grande)
+        read FZ CR < <(curl -fsSL "$U/indice.json" 2>/dev/null | python3 -c "import json,sys;j=json.load(sys.stdin);print(j.get('forzante','-'),j.get('corsa','0'))" 2>/dev/null || echo "- 0")
+        echo "WRF principale: forzante ${FZ:-?}, corsa ${CR:-?}"
         if [ "${FZ#ICON}" != "$FZ" ]; then
+          # fino alla corsa 2026122218 nella radice c'era ancora ICON-EU col dominio normale
+          NOME=iconeug; [ "${CR:-0}" -le 2026122218 ] && NOME=iconeu
           for d in d01 d02; do
-            [ -f "wrf/${d}_tutto.npz" ] && mv "wrf/${d}_tutto.npz" "wrf/iconeu_${d}.npz"
+            [ -f "wrf/${d}_tutto.npz" ] && mv "wrf/${d}_tutto.npz" "wrf/${NOME}_${d}.npz"
             curl -fsSL --retry 3 -o "wrf/${d}_tutto.npz" "$U/ecmwf/${d}_tutto.npz" || rm -f "wrf/${d}_tutto.npz"
           done
         fi
@@ -91,6 +94,7 @@ jobs:
                 st.setdefault(r["id"], (r["id"], float(r["lat"]), float(r["lon"])))
         altri = [("wrf333m", "wrf/fine_d03.npz"), ("wrfgfs3km", "wrf/gfs_d01.npz"), ("wrfgfs1km", "wrf/gfs_d02.npz"),
                  ("wrficoneu3km", "wrf/iconeu_d01.npz"), ("wrficoneu1km", "wrf/iconeu_d02.npz"),
+                 ("wrficoneug3km", "wrf/iconeug_d01.npz"), ("wrficoneug1km", "wrf/iconeug_d02.npz"),
                  ("wrficon2i3km", "wrf/icon2i_d01.npz"), ("wrficon2i1km", "wrf/icon2i_d02.npz"),
                  ("wrfmpas3km", "wrf/mpas_d01.npz"), ("wrficonlam2km", "wrf/iconlam_d01.npz")]
         import glob, os
@@ -145,7 +149,7 @@ jobs:
         # pagella unica: mappe di pioggia di tutti i modelli contro il radar, piu' il riepilogo per la pagina
         G=""; for f in griglie_*.npz; do [ -e "$f" ] && G="$G $(basename "$f" .npz | sed 's/^griglie_//')=$f"; done
         W=""; [ -f wrf/d01_tutto.npz ] && W="--wrf wrf/d01_tutto.npz wrf/d02_tutto.npz"
-        A=""; for kv in wrf333m=wrf/fine_d03.npz wrfgfs3km=wrf/gfs_d01.npz wrfgfs1km=wrf/gfs_d02.npz wrficoneu3km=wrf/iconeu_d01.npz wrficoneu1km=wrf/iconeu_d02.npz wrficon2i3km=wrf/icon2i_d01.npz wrficon2i1km=wrf/icon2i_d02.npz; do [ -f "${kv#*=}" ] && A="$A $kv"; done
+        A=""; for kv in wrf333m=wrf/fine_d03.npz wrfgfs3km=wrf/gfs_d01.npz wrfgfs1km=wrf/gfs_d02.npz wrficoneu3km=wrf/iconeu_d01.npz wrficoneu1km=wrf/iconeu_d02.npz wrficoneug3km=wrf/iconeug_d01.npz wrficoneug1km=wrf/iconeug_d02.npz wrficon2i3km=wrf/icon2i_d01.npz wrficon2i1km=wrf/icon2i_d02.npz; do [ -f "${kv#*=}" ] && A="$A $kv"; done
         # le 16 varianti di fisica (WRF 3 km con metodi di calcolo diversi)
         for f in wrf/fisica/*.npz; do [ -e "$f" ] && A="$A wrffis_$(basename "$f" .npz)=$f"; done
         [ -n "$A" ] && W="$W --wrf-altri $A"
@@ -160,7 +164,7 @@ jobs:
         # PAGELLA UNICA: tutti i modelli, un solo metodo (stazioni + radar ora per ora + accumuli 6 e 24 ore), per situazione
         python -m motore.unica --storico "$RAMO" $R --osservazioni osservazioni.csv 2>&1 | tee -a registro.txt
         # WRF CORRETTO: il WRF migliore corretto con le stazioni e con lo storico del radar, zona per zona
-        K=""; for kv in wrf3km=wrf/d01_tutto.npz wrf1km=wrf/d02_tutto.npz wrfgfs3km=wrf/gfs_d01.npz wrfgfs1km=wrf/gfs_d02.npz wrficoneu3km=wrf/iconeu_d01.npz wrficoneu1km=wrf/iconeu_d02.npz wrficon2i3km=wrf/icon2i_d01.npz wrficon2i1km=wrf/icon2i_d02.npz; do [ -f "${kv#*=}" ] && K="$K $kv"; done
+        K=""; for kv in wrf3km=wrf/d01_tutto.npz wrf1km=wrf/d02_tutto.npz wrfgfs3km=wrf/gfs_d01.npz wrfgfs1km=wrf/gfs_d02.npz wrficoneu3km=wrf/iconeu_d01.npz wrficoneu1km=wrf/iconeu_d02.npz wrficoneug3km=wrf/iconeug_d01.npz wrficoneug1km=wrf/iconeug_d02.npz wrficon2i3km=wrf/icon2i_d01.npz wrficon2i1km=wrf/icon2i_d02.npz; do [ -f "${kv#*=}" ] && K="$K $kv"; done
         [ -n "$K" ] && { python -m motore.corretto --storico "$RAMO" --osservazioni osservazioni.csv $K 2>&1 | tee -a registro.txt || echo "::warning::WRF corretto non calcolato"; }
         cd "$RAMO"
         git init -q -b pagella

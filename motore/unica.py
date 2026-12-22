@@ -62,6 +62,9 @@ REGISTRO = {
     "wrfcorretto": ("WRF corretto", "corretto con stazioni e radar", "WRF Nerola", 1),
     "wrfmpas3km": ("MPAS 3 km · ECMWF", "3 km", "WRF Nerola", 3),
     "wrficonlam2km": ("ICON-LAM 2 km · ICON-EU", "2 km", "WRF Nerola", 2),
+    # dal 23/12/2026 il WRF principale: ICON-EU col dominio esterno grande, 4 corse al giorno
+    "wrficoneug3km": ("WRF 3 km · ICON-EU · dominio grande", "3 km", "WRF Nerola", 3),
+    "wrficoneug1km": ("WRF 1 km · ICON-EU · dominio grande", "1 km", "WRF Nerola", 1),
 }
 for _k, _n in _FORZ.items():
     if _k != "ecmwf":
@@ -419,7 +422,7 @@ def finestre(corsa, metodo):
 
 
 # --------------------------------------------------------------- memoria zona per zona (per il WRF corretto)
-CANDIDATI_CORRETTO = ("wrf3km", "wrf1km", "wrfgfs3km", "wrfgfs1km", "wrficoneu3km", "wrficoneu1km", "wrfmpas3km", "wrficonlam2km",
+CANDIDATI_CORRETTO = ("wrf3km", "wrf1km", "wrfgfs3km", "wrfgfs1km", "wrficoneu3km", "wrficoneu1km", "wrficoneug3km", "wrficoneug1km", "wrfmpas3km", "wrficonlam2km",
                       "wrficon2i3km", "wrficon2i1km")
 MEZZA_VITA_GIORNI = 30.0                 # gli errori vecchi contano sempre meno: la correzione si adatta man mano
 BIN = np.concatenate([[0.0], np.logspace(-1, 2.2, 40)])     # classi di intensita' oraria (mm), per l'intensita'
