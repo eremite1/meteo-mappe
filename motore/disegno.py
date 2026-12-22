@@ -183,9 +183,28 @@ class Disegnatore:
             k = len(livelli) // 2
             campo_d = np.where((campo > livelli[k - 1]) & (campo < livelli[k]), np.nan, campo)
         alpha = st.get("alpha", 0.85 if ombra else 0.95)
-        mesh = ax.contourf(self.X, self.Y, campo_d, levels=livelli, cmap=cmap, norm=norm,
+        sat = st.get("satellite", False)
+        if sat:
+            # (22/12/2026) "come dal satellite": terra e mare scuri, rilievo in ombra, nuvole bianche trasparenti
+            from matplotlib.cm import ScalarMappable
+            from matplotlib.colors import Normalize
+            ax.set_facecolor("#0b1d30")
+            ax.add_geometries(self.terra, self.crs_geo, facecolor="#33402c", edgecolor="none", zorder=0.3)
+            est = [self.lon[0], self.lon[-1], self.lat[0], self.lat[-1]]
+            if self.ombra is not None:
+                ov = np.zeros(self.ombra.shape + (4,))
+                ov[..., 3] = np.clip((1.0 - np.clip(self.ombra, 0, 1)) * 0.8, 0, 0.6)
+                ax.imshow(ov, extent=est, origin="lower", interpolation="bilinear", transform=pc, zorder=0.4)
+            v = np.clip(np.nan_to_num(campo, nan=0.0) / 100.0, 0, 1)
+            img = np.zeros(v.shape + (4,))
+            img[..., 0] = img[..., 1] = img[..., 2] = 0.80 + 0.20 * v
+            img[..., 3] = np.clip(v ** 0.85, 0, 0.97)
+            ax.imshow(img, extent=est, origin="lower", interpolation="bilinear", transform=pc, zorder=1)
+            mesh = ScalarMappable(norm=Normalize(livelli[0], livelli[-1]), cmap=cmap)
+        else:
+          mesh = ax.contourf(self.X, self.Y, campo_d, levels=livelli, cmap=cmap, norm=norm,
                            extend=st["extend"], alpha=alpha, transform=self.crs_disegno, zorder=1)
-        if self.ombra is not None and self.area != "europa" and not ombra:
+        if self.ombra is not None and self.area != "europa" and not ombra and not sat:
             # stile Meteo2: le ombre del rilievo sopra i colori, cosi' montagne e valli si vedono sempre
             ov = np.zeros(self.ombra.shape + (4,))
             ov[..., 3] = np.clip((1.0 - np.clip(self.ombra, 0, 1)) * 0.6, 0, 0.55)
@@ -227,7 +246,9 @@ class Disegnatore:
                       alpha=0.75, scale=38, width=0.0022, headwidth=4, headlength=4.5,
                       headaxislength=4)
 
-        if st.get("solo_mare"):
+        if sat:
+            pass
+        elif st.get("solo_mare"):
             ax.add_geometries(self.terra, self.crs_geo, facecolor="#e9e4da", edgecolor="none", zorder=2)
         else:
             # mare sotto i colori: così pioggia, vento, nuvole... si vedono anche sul mare

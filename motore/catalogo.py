@@ -71,9 +71,9 @@ def fonti_di(modello, area):
 # AREE GEOGRAFICHE
 # ---------------------------------------------------------------------------
 AREE = {
-    "lazio": dict(nome="Lazio", extent=[11.3, 14.1, 41.0, 42.8], passo=0.005,
+    "lazio": dict(nome="Lazio", extent=[11.3, 14.1, 40.75, 42.92], passo=0.005,   # (22/12/2026) con le isole Pontine e la punta nord sopra Acquapendente
                   proiezione="piatta", terreno=True, scala_coste="10m",
-                  confini="province", frecce_ogni=0.12, figsize=(10, 7.6),
+                  confini="province", frecce_ogni=0.12, figsize=(10, 8.6),
                   citta={"RM": (12.4964, 41.9028), "LT": (12.9043, 41.4676),
                          "FR": (13.3441, 41.6390), "RI": (12.8634, 42.4036),
                          "VT": (12.1081, 42.4204), "Nerola": (12.7856, 42.1606)}),
@@ -273,6 +273,20 @@ P("getto", "Corrente a getto (300 hPa)", "Vento", "km/h a circa 9000 m",
 S_NUV = dict(livelli=[10, 20, 30, 40, 50, 60, 70, 80, 90, 100], cmap=CMAP_NUVOLE, extend="neither", ombra=True)
 P("nuvole", "Nuvolosità totale", "Nuvole e pressione", "% di cielo coperto", S_NUV, TUTTE,
   lambda c: c.nuvole())
+def _nuvole_sat(c):
+    """Quanto "bianco" vedrebbe il satellite: le nuvole basse e medie sono spesse e luminose, quelle alte (cirri)
+    sottili e semitrasparenti."""
+    try:
+        l, m, h = [c.v(f"cloud_cover_{s}", 0, 100) / 100 for s in ("low", "mid", "high")]
+        return 100 * (1 - (1 - l) * (1 - 0.9 * m) * (1 - 0.55 * h))
+    except Exception:  # noqa: BLE001
+        return c.nuvole()
+
+
+P("nuvole_satellite", "Nuvole come dal satellite", "Nuvole e pressione",
+  "% · bianco = nuvole spesse, velato = nuvole alte sottili",
+  dict(livelli=[0, 20, 40, 60, 80, 100], cmap=cm(["#0b1d30", "#5d6b78", "#b8c2cb", "#ffffff"], "sat"), extend="neither",
+       satellite=True), TUTTE, _nuvole_sat)
 P("nuvole_basse", "Nuvole basse", "Nuvole e pressione", "% (sotto i 2000 m)", S_NUV, TUTTE,
   lambda c: c.v("cloud_cover_low", 0, 100))
 P("nuvole_medie", "Nuvole medie", "Nuvole e pressione", "% (2000-6000 m)", S_NUV, TUTTE,
@@ -369,13 +383,18 @@ def _indice_temporali(c):
         prec = c.acc("precipitation") / max(1.0, float(c.L.passo[c.area]))
     except Exception:  # noqa: BLE001
         prec = None
-    return C.indice_temporali(c.v("cape", minimo=0), _opz(c, "convective_inhibition"), None, k,
+    li = None
+    try:
+        li = C.lifted_index(c.t2m(), c.td2m(), c.pressione_suolo(), c.v("temperature_500hPa"))
+    except Exception:  # noqa: BLE001
+        pass
+    return C.indice_temporali(c.v("cape", minimo=0), _opz(c, "convective_inhibition"), li, k,
                               _opz(c, "relative_humidity_700hPa", minimo=0, massimo=100), prec, None,
                               _opz(c, "lightning_potential", minimo=0))
 
 
-P("temporali", "Probabilità di temporali", "Temporali",
-  "% · indice MeteoNerola: instabilità (CAPE, K-Index), blocco (CIN), umidità in quota, innesco (pioggia), fulmini",
+P("temporali", "Probabilità di temporali (indice temporali)", "Temporali",
+  "% · indice MeteoNerola: instabilità (CAPE, Lifted Index, K-Index), blocco (CIN), umidità in quota, innesco, fulmini",
   dict(livelli=[5, 10, 20, 30, 40, 50, 60, 70, 80, 90], cmap=CMAP_INSTAB, extend="max", ombra=True), TUTTE, _indice_temporali)
 P("cape", "CAPE (energia per i temporali, per esperti)", "Temporali", "J/kg",
   dict(livelli=[50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000], cmap=CMAP_INSTAB,
@@ -660,7 +679,7 @@ CATEGORIA_DI = {
                        "pioggia_24h", "pioggia_totale", "rovesci",
                        "neve", "neve_totale", "neve_suolo"],
     "Vento": ["vento", "raffiche", "vento_925", "vento_850", "vento_700", "vento_500", "getto"],
-    "Nuvole e visibilità": ["che_tempo", "nuvole", "nuvole_basse", "nuvole_medie", "nuvole_alte", "base_nubi",
+    "Nuvole e visibilità": ["che_tempo", "nuvole_satellite", "nuvole", "nuvole_basse", "nuvole_medie", "nuvole_alte", "base_nubi",
                             "nebbia", "visibilita", "radiazione"],
     "Pressione e quota": ["pressione", "z500_t500", "t850", "umidita_850", "umidita_700",
                           "moti_verticali", "theta_e_850", "gradiente_850_500", "acqua_precipitabile",
