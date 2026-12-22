@@ -107,6 +107,7 @@ NOMI_PARTI = {"T": "Temperatura", "V": "Vento", "CT": "Che tempo fa", "PST": "Pi
               "R1": "Radar ora per ora", "RACC": "Radar accumuli 6 e 24 ore"}
 RIF_ERR = {"T": 2.0, "V": 7.0}         # errore che vale 50: 2 gradi, 7 km/h
 GIORNI_DETTAGLIO = 60          # poi i giorni si riuniscono per mese
+ESCLUDI_FINO_A = {"wrfmpas3km": "2026-12-11"}   # giorni (inclusi) tolti dalla pagella per modello
 GIORNI_RICALCOLO_STAZIONI = 8  # i confronti con le stazioni si ricalcolano per questi giorni (dati completi)
 # campi dei contatori (liste, per tenere piccolo il file)
 CR = ["n", "voto", "est", "dis", "int", "tem", "nt", "fss", "lnA", "pf", "po", "lag", "np", "dx", "dy", "dd", "nw"]
@@ -965,6 +966,10 @@ def main():
     cart = storico / "unica"
     precedente(storico, cart, adesso)
     st = carica_stato(cart)
+    # dati da non contare: MPAS prima della correzione dell'umidita' (10/12/2026, aria iniziale secca)
+    for mod, fino in ESCLUDI_FINO_A.items():
+        for g in [g for g in st["giorni"] if g <= fino]:
+            st["giorni"][g].pop(mod, None)
     if a.radar and Path(a.radar).exists():
         per_ora = V.radar_3ore(a.radar)
         # ogni ora del radar ha la sua situazione (serve anche alle stazioni)
