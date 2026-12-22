@@ -235,8 +235,8 @@ P("zero_termico", "Zero termico", "Temperatura", "metri di quota",
   dict(livelli=livelli(0, 4500, 250), cmap=plt.get_cmap("Spectral_r"), extend="max"), TUTTE,
   lambda c: c.zero_termico())
 P("quota_neve", "Quota neve", "Temperatura", "metri di quota",
-  dict(livelli=livelli(0, 3000, 200), cmap=plt.get_cmap("Spectral_r"), extend="max"), LOC,
-  lambda c: c.v("snowfall_height", minimo=0))
+  dict(livelli=livelli(0, 3000, 200), cmap=plt.get_cmap("Spectral_r"), extend="max"), TUTTE,
+  lambda c: c.quota_neve())
 
 # --- Precipitazioni -----------------------------------------------------------
 P("pioggia", "Precipitazioni", "Precipitazioni", "mm nelle ore precedenti", S_PIOGGIA, TUTTE,

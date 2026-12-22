@@ -241,6 +241,24 @@ def zero_termico_da_livelli(temps, quote, t2m=None, z_suolo=None):
     return np.maximum(out, 0)
 
 
+def quota_neve_da_livelli(temps, urs, quote, soglia=1.0):
+    """Quota neve (m) dai livelli di pressione, per i modelli che non la forniscono (22/12/2026).
+    Metodo del bulbo umido: un fiocco che scende resta neve finche' l'aria ha bulbo umido sotto circa +1 °C
+    (sotto 0 non fonde, tra 0 e +1 fonde troppo poco per diventare pioggia). La quota neve e' quindi la quota
+    a cui il bulbo umido, scendendo dall'alto, supera +1 °C. Livelli dal basso verso l'alto: temps (°C), urs (%), quote (m)."""
+    tw = [bulbo_umido(t, u) for t, u in zip(temps, urs)]
+    out = np.full(np.shape(temps[0]), np.nan)
+    # si parte dall'alto e si scende: primo strato in cui il bulbo umido passa sopra la soglia
+    for k in range(len(tw) - 1, 0, -1):
+        ta, tb, za, zb = tw[k], tw[k - 1], quote[k], quote[k - 1]   # a = sopra, b = sotto
+        attraversa = np.isnan(out) & (ta <= soglia) & (tb > soglia)
+        f = (soglia - ta) / np.where(tb - ta == 0, np.nan, tb - ta)
+        out = np.where(attraversa, za + f * (zb - za), out)
+    # tutta la colonna sotto la soglia: neve fino al livello piu' basso
+    out = np.where(np.isnan(out) & (tw[0] <= soglia), quote[0], out)
+    return np.maximum(out, 0)
+
+
 # ---------------------------------------------------------------------------
 # Parametri aggiuntivi
 # ---------------------------------------------------------------------------

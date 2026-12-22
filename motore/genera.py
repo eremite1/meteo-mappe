@@ -495,6 +495,27 @@ class Contesto:
         return C.zero_termico_da_livelli([self.v(f"temperature_{l}") for l in livelli],
                                          [self.v(f"geopotential_height_{l}") for l in livelli])
 
+    def quota_neve(self):
+        """Quota neve: quella del modello se la fornisce (ICON), altrimenti calcolata col bulbo umido sui livelli."""
+        if self.ha("snowfall_height"):
+            return self.v("snowfall_height", minimo=0)
+        livelli = [l for l in ("1000hPa", "925hPa", "850hPa", "700hPa", "600hPa", "500hPa")
+                   if self.ha(f"temperature_{l}") and self.ha(f"geopotential_height_{l}") and self.ha(f"relative_humidity_{l}")]
+        if len(livelli) < 3:
+            raise Mancante("quota neve")
+        t = [self.v(f"temperature_{l}") for l in livelli]
+        u = [self.v(f"relative_humidity_{l}", 0, 100) for l in livelli]
+        z = [self.v(f"geopotential_height_{l}") for l in livelli]
+        # aggiungo il suolo (2 m) sotto ai livelli, dove sta sopra al livello di 1000 hPa
+        zs = self.quota_suolo()
+        zs = np.broadcast_to(np.asarray(zs, dtype=float), np.shape(t[0]))
+        t2, u2 = self.t2m(), self.ur2m()
+        t = [t2] + t
+        u = [u2] + u
+        z = [zs + 2.0] + z
+        q = C.quota_neve_da_livelli(t, u, z)
+        return np.where(q < zs, zs, q) if self.area == "lazio" else q
+
     def visibilita(self):
         return self.v("visibility", minimo=0) / 1000.0              # metri -> km
 
