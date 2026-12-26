@@ -631,7 +631,7 @@ def _fai(compito):
                       unita=f"% dei modelli con almeno 1 mm in {PASSO} ore ({len(pa)} modelli)",
                       stile=dict(livelli=[0, 10, 30, 50, 70, 90, 100.01],
                                  colori=["#ffffff", "#d7ecf7", "#9fd0ea", "#5aa8d8", "#2b6cb3", "#173f80"],
-                                 extend="neither"), aree=[AREA])
+                                 extend="neither", tacche=[0, 10, 30, 50, 70, 90, 100]), aree=[AREA])
             nome = f"accordo_pioggia_h{h:03d}.png"
             dis.disegna(os.path.join(G.USCITA, AREA, nome), np.clip(frac, 0, 100), ps, NOME, data, f"+{h}h",
                         f"Modelli: {', '.join(nome_modello(m) for m in pa)} · ora italiana ({ora_utc})")
