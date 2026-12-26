@@ -210,6 +210,38 @@ CORREGGI_BIAS = {"temperatura", "tmax_giorno", "tmin_giorno"}
 PIOGGIA_PM = {"pioggia", "pioggia_isobare", "pioggia_6h", "pioggia_12h", "pioggia_24h", "neve"}
 
 
+# (26/12/2026) MEDIA ROBUSTA: per le grandezze "lisce" (temperatura, vento, pressione, quote) un modello molto
+# lontano da tutti gli altri in un punto conta di meno in quel punto. Non per pioggia, neve, nuvole e temporali:
+# li' un modello isolato puo' essere l'unico che ha visto giusto (temporale locale), e lo diciamo con la mappa
+# "Accordo dei modelli".
+ROBUSTI = {"temperatura", "tmax_giorno", "tmin_giorno", "percepita", "t850", "zero_termico", "rugiada",
+           "vento", "raffiche", "pressione", "z500_t500", "gelate", "temperatura_suolo"}
+SOGLIA_MINIMA = {"pressione": 1.0, "z500_t500": 2.0, "zero_termico": 100.0, "vento": 3.0, "raffiche": 5.0}
+
+
+def correzione_robusta(campi, w, id_=None):
+    """Differenza tra la media pesata "robusta" e quella normale, punto per punto. Distanza di ogni modello dalla
+    mediana misurata in "deviazioni tipiche" (MAD): fino a 2 peso pieno, da 2 a 4 scende fino alla meta', oltre
+    4 resta a meta' (mai a zero). La differenza si somma alla media gia' calcolata, cosi' resta tutto armonioso."""
+    nomi = [m for m in campi if w.get(m, 0) > 0]
+    if len(nomi) < 4:
+        return 0.0
+    st = np.stack([campi[m] for m in nomi]).astype(np.float32)
+    ww = np.array([w[m] for m in nomi], dtype=np.float32)[:, None, None] * np.isfinite(st)
+    med = np.nanmedian(st, axis=0)
+    mad = 1.4826 * np.nanmedian(np.abs(st - med), axis=0)
+    mad = np.maximum(mad, SOGLIA_MINIMA.get(id_, 0.5))
+    d = np.abs(st - med) / mad
+    f = np.clip(1.0 - 0.25 * (d - 2.0), 0.5, 1.0)
+    f = np.where(np.isfinite(d), f, 0.0)
+    s0 = np.nan_to_num(st)
+    normale = (ww * s0).sum(0) / np.maximum(ww.sum(0), 1e-9)
+    wr = ww * f
+    robusta = (wr * s0).sum(0) / np.maximum(wr.sum(0), 1e-9)
+    delta = np.where(ww.sum(0) > 0, robusta - normale, 0.0)
+    return np.nan_to_num(delta)
+
+
 def media_pm(campo, campi, w):
     """Media "a probabilita' abbinata" (probability-matched mean, Ebert 2001): la media pesata decide DOVE piove,
     ma i valori vengono presi dalla distribuzione di tutti i modelli insieme, cosi' i nuclei intensi non si
@@ -577,6 +609,8 @@ def _fai(compito):
             campo = media_armonica(campi, w, moltiplicativo=PESO_DA[p["id"]] == "P" and not p["id"].startswith("anom"))
             if p["id"] in PIOGGIA_PM:
                 campo = media_pm(campo, campi, w)
+            elif p["id"] in ROBUSTI and len(campi) >= 4:
+                campo = campo + correzione_robusta(campi, w, p["id"])
             for v, pid in PUNTI_DA.items():
                 if pid == p["id"]:
                     medie[v] = {"pesata": campo, "uguali": media(campi, {m: 1.0 for m in campi}, PESO_DA[p["id"]] == "P")}
