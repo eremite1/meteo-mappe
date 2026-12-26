@@ -45,6 +45,19 @@ MODELLI = {
                    fonti={"*": ["dwd_icon_eu_native"]},
                    # Lazio aggiunto il 30 novembre 2026 (7 km: come ECMWF/UKMO sul Lazio)
                    aree={"lazio": (3, 72), "italia": (3, 120), "mediterraneo": (3, 120), "europa": (3, 120)}),   # ICON-EU arriva a 120 ore
+    # (26/12/2026) altri modelli globali gratuiti, per le mappe e per il multimodello
+    "aifs": dict(nome="ECMWF AIFS", ris="0,25° ≈ 28 km · IA", sigma=30, min_ore=200,
+                 fonti={"*": ["ecmwf_aifs025_single"]},
+                 aree={"italia": (6, 240), "mediterraneo": (6, 240), "europa": (6, 360)}),
+    "arpege": dict(nome="ARPEGE", ris="0,1° ≈ 11 km", sigma=15, min_ore=90,
+                   fonti={"*": ["meteofrance_arpege_europe"]},
+                   aree={"lazio": (3, 72), "italia": (3, 102), "mediterraneo": (3, 102), "europa": (3, 102)}),
+    "icon": dict(nome="ICON globale", ris="13 km", sigma=18, min_ore=150,
+                 fonti={"*": ["dwd_icon_global_native"]},
+                 aree={"italia": (3, 180), "mediterraneo": (3, 180), "europa": (3, 180)}),
+    "gem": dict(nome="GEM", ris="15 km", sigma=20, min_ore=200,
+                fonti={"*": ["cmc_gem_gdps_15km", "cmc_gem_gdps_15km_upper_level"]},
+                aree={"italia": (3, 240), "mediterraneo": (3, 240), "europa": (3, 240)}),
     # ENSEMBLE (30 novembre 2026): lo "spread" di ogni modello, cioè quanto le sue tante corse leggermente diverse
     # (i "membri") sono in disaccordo. Si disegnano solo le mappe di affidabilità (e la media per pressione e quota).
     "ecmwfens": dict(nome="ECMWF ENS", ris="9 km · 51 membri", sigma=12, min_ore=140,

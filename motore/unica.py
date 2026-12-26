@@ -56,6 +56,8 @@ REGISTRO = {
     "icon2i": ("ICON-2I", "2 km", "Modelli", 2.2), "arome": ("AROME", "1,3 km", "Modelli", 1.3),
     "ecmwf": ("ECMWF IFS", "9 km", "Modelli", 9), "ukmo": ("UKMO", "10 km", "Modelli", 10),
     "iconeu": ("ICON-EU", "7 km", "Modelli", 7), "gfs": ("GFS", "13 km", "Modelli", 13),
+    "arpege": ("ARPEGE", "11 km", "Modelli", 11), "icon": ("ICON globale", "13 km", "Modelli", 13),
+    "gem": ("GEM", "15 km", "Modelli", 15), "aifs": ("ECMWF AIFS", "28 km · IA", "Modelli", 28),
     "multi": ("Multimodello", "media pesata", "Multimodello", 2), "media": ("Media semplice", "pesi uguali", "Multimodello", 2),
     "wrf3km": ("WRF 3 km · ECMWF", "3 km", "WRF Nerola", 3), "wrf1km": ("WRF 1 km · ECMWF", "1 km", "WRF Nerola", 1),
     "wrf333m": ("WRF 333 m · ICON-EU", "333 m", "WRF Nerola", 0.33),

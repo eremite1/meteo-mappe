@@ -30,11 +30,11 @@ from .unica import classe_comune
 from .catalogo import PARAMETRI, MODELLI
 
 AREE_MULTI = {
-    "lazio": dict(componenti=["icon2i", "arome", "ecmwf", "ukmo", "gfs", "iconeu"], massimo=72, pagella="lazio",
+    "lazio": dict(componenti=["icon2i", "arome", "ecmwf", "ukmo", "gfs", "iconeu", "arpege"], massimo=72, pagella="lazio",
                   wrf=True),
-    "italia": dict(componenti=["icon2i", "ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
-    "mediterraneo": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
-    "europa": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs"], massimo=168, pagella="italia"),
+    "italia": dict(componenti=["icon2i", "ecmwf", "ukmo", "iconeu", "gfs", "arpege", "icon", "gem", "aifs"], massimo=168, pagella="italia"),
+    "mediterraneo": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs", "arpege", "icon", "gem", "aifs"], massimo=168, pagella="italia"),
+    "europa": dict(componenti=["ecmwf", "ukmo", "iconeu", "gfs", "arpege", "icon", "gem", "aifs"], massimo=168, pagella="italia"),
 }
 AREA = "lazio"       # area in elaborazione (impostata da esegui)
 PASSO = 3            # ore tra una mappa e l'altra
@@ -161,7 +161,9 @@ def pesi(pag, var, presenti):
         if not noti:
             return None
         rif = float(np.median(noti))
-        return {m: 1.0 / max(x or rif, 0.05) ** 2 for m, x in e.items()}
+        # (26/12/2026) pesi meno estremi: 1/errore (non al quadrato), con l'errore mai sotto meta' della mediana
+        # (fasce con pochi dati o periodi asciutti davano errori minuscoli e un modello arrivava al 50%)
+        return {m: 1.0 / max(x or rif, 0.5 * rif, 0.05) for m, x in e.items()}
 
     if var == "G":
         parti = [p for p in (per_var("T"), per_var("Td"), per_var("V")) if p]
@@ -174,7 +176,60 @@ def pesi(pag, var, presenti):
     if not w:
         w = {m: 1.0 for m in presenti}
     s = sum(w.values())
-    return {m: v / s for m, v in w.items()}
+    w = {m: v / s for m, v in w.items()}
+    # 75% secondo la pagella + 25% in parti uguali: ogni modello conta sempre qualcosa (le medie equilibrate
+    # sbagliano meno di quelle che si fidano troppo di un solo modello)
+    n = len(w)
+    return {m: 0.75 * v + 0.25 / n for m, v in w.items()}
+
+
+def bias(pag, modello, var, ore):
+    """Errore medio CON segno (modello meno stazioni) della grandezza alla fascia di ore, o None."""
+    if not pag:
+        return None
+    sez = pag if _M.get("sezione", "lazio") == "lazio" else (pag.get("italia") or {})
+    r = (sez.get("riepilogo") or {}).get(modello, {}).get(var) or {}
+    punti = [((a + b) / 2, s["bias"]) for a, b, nome in FASCE
+             if (s := r.get(nome)) and s.get("n", 0) >= 200 and s.get("bias") is not None]
+    if not punti:
+        return None
+    if len(punti) == 1:
+        return punti[0][1]
+    xs, ys = zip(*punti)
+    return float(np.interp(ore, xs, ys))
+
+
+CORREGGI_BIAS = {"temperatura", "tmax_giorno", "tmin_giorno"}
+PIOGGIA_PM = {"pioggia", "pioggia_isobare", "pioggia_6h", "pioggia_12h", "pioggia_24h", "neve"}
+
+
+def media_pm(campo, campi, w):
+    """Media "a probabilita' abbinata" (probability-matched mean, Ebert 2001): la media pesata decide DOVE piove,
+    ma i valori vengono presi dalla distribuzione di tutti i modelli insieme, cosi' i nuclei intensi non si
+    annacquano. Ogni cella della media prende il valore che ha lo stesso posto in classifica tra tutti i valori."""
+    ok = np.isfinite(campo)
+    if ok.sum() < 50:
+        return campo
+    vals, pes = [], []
+    for m, c in campi.items():
+        v = c[ok]
+        v = v[np.isfinite(v)]
+        if v.size:
+            vals.append(v)
+            pes.append(np.full(v.size, w.get(m, 0.0) / v.size))
+    if not vals:
+        return campo
+    vals, pes = np.concatenate(vals), np.concatenate(pes)
+    o = np.argsort(vals)
+    vals, cum = vals[o], np.cumsum(pes[o])
+    cum /= cum[-1]
+    m_ = campo[ok]
+    rango = (np.argsort(np.argsort(m_)) + 0.5) / m_.size
+    nuovo = np.interp(rango, cum, vals)
+    nuovo = np.where(m_ < 0.05, m_, nuovo)          # dove la media non da' pioggia resta asciutto
+    out = campo.copy()
+    out[ok] = nuovo
+    return out
 
 
 def dissolvenza(w, t):
@@ -502,8 +557,19 @@ def _fai(compito):
             continue
         w = pesi(pag, PESO_DA[p["id"]], {m: presenti[m] for m in campi})
         w = dissolvenza(w, t)
+        if p["id"] == "pioggia" and h > 0:
+            _M["_accordo_campi"] = {m: c.copy() for m, c in campi.items() if not str(m).startswith("wrf")}
+        if p["id"] in CORREGGI_BIAS:
+            # (26/12/2026) prima della media tolgo a ogni modello il suo errore fisso misurato dalla pagella
+            # (es. un modello sempre 0,7 gradi troppo freddo): la media non eredita i difetti sistematici
+            for m in list(campi):
+                b_ = bias(pag, m, "T", presenti.get(m, 0))
+                if b_:
+                    campi[m] = campi[m] - float(np.clip(b_, -3.0, 3.0))
         try:
             campo = media_armonica(campi, w, moltiplicativo=PESO_DA[p["id"]] == "P" and not p["id"].startswith("anom"))
+            if p["id"] in PIOGGIA_PM:
+                campo = media_pm(campo, campi, w)
             for v, pid in PUNTI_DA.items():
                 if pid == p["id"]:
                     medie[v] = {"pesata": campo, "uguali": media(campi, {m: 1.0 for m in campi}, PESO_DA[p["id"]] == "P")}
@@ -543,6 +609,29 @@ def _fai(compito):
                     risultati.append((AREA, sid, nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {}))
             except Exception as e:
                 errori.append(f"multi/{sid}/+{h}h: {type(e).__name__}: {e}")
+    # (26/12/2026) ACCORDO tra i modelli sulla pioggia: quanti modelli (in %) danno almeno 1 mm nelle 3 ore
+    pa = _M.get("_accordo_campi")
+    if pa:
+        try:
+            num = np.zeros(next(iter(pa.values())).shape)
+            den = np.zeros_like(num)
+            for c in pa.values():
+                ok = np.isfinite(c)
+                num += (ok & (np.nan_to_num(c) >= 1.0))
+                den += ok
+            frac = np.where(den >= 2, 100.0 * num / np.maximum(den, 1), np.nan)
+            ps = dict(id="accordo_pioggia", titolo="Accordo dei modelli sulla pioggia", categoria="Affidabilità",
+                      unita=f"% dei modelli con almeno 1 mm in {PASSO} ore ({len(pa)} modelli)",
+                      stile=dict(livelli=[0, 10, 30, 50, 70, 90, 100.01],
+                                 colori=["#ffffff", "#d7ecf7", "#9fd0ea", "#5aa8d8", "#2b6cb3", "#173f80"],
+                                 extend="neither"), aree=[AREA])
+            nome = f"accordo_pioggia_h{h:03d}.png"
+            dis.disegna(os.path.join(G.USCITA, AREA, nome), np.clip(frac, 0, 100), ps, NOME, data, f"+{h}h",
+                        f"Modelli: {', '.join(nome_modello(m) for m in pa)} · ora italiana ({ora_utc})")
+            risultati.append((AREA, "accordo_pioggia", nome, h, t.strftime("%Y-%m-%dT%H:%MZ"), {}))
+        except Exception as e:
+            errori.append(f"multi/accordo_pioggia/+{h}h: {type(e).__name__}: {e}")
+        _M["_accordo_campi"] = None
     # «che tempo fa» del multimodello: dalle medie pesate di nuvole, temperatura, rugiada e pioggia
     pct = next((x for x in PARAMETRI if x["id"] == "che_tempo"), None)
     if pct and AREA in pct["aree"] and all(k in medie for k in ("N", "T", "Td", "P")):
