@@ -135,7 +135,9 @@ def griglia_icon(n):
     """Coordinate (lat, lon) delle celle della griglia nativa di ICON con n celle (ICON-EU: 768.608),
     prese dal file dati/griglia_icon_eu.npz (scaricato dal DWD, workflow griglia-icon-eu)."""
     if n not in _GRIGLIE_ICON:
-        f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dati", "griglia_icon_eu.npz")
+        cart = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dati")
+        # ICON-EU (768.608 celle) oppure ICON globale (2.949.120 celle, dal 26/12/2026)
+        f = os.path.join(cart, "griglia_icon_global.npz" if n == 2949120 else "griglia_icon_eu.npz")
         z = np.load(f)
         lat, lon = z["lat"].astype(np.float64), z["lon"].astype(np.float64)
         if lat.size != n:

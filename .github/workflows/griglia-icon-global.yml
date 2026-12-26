@@ -1,0 +1,32 @@
+name: Coordinate della griglia nativa di ICON globale (una tantum)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  griglia:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-eccodes python3-numpy bzip2 >/dev/null
+      - name: Scarica CLAT e CLON dal DWD e salva dati/griglia_icon_global.npz
+        run: |
+          B=https://opendata.dwd.de/weather/nwp/icon/grib/00
+          for v in clat clon; do
+            F=$(curl -s -m 60 $B/$v/ | grep -o 'href="icon_global_icosahedral_time-invariant_[^"]*"' | sed 's/href=//;s/"//g' | sort | tail -1)
+            echo "$v: $F"; wget -q "$B/$v/$F" -O $v.grib2.bz2 && bunzip2 -f $v.grib2.bz2
+          done
+          mkdir -p dati
+          python3 - <<'X'
+          import numpy as np, eccodes as ec
+          def leggi(f):
+              with open(f, "rb") as fh:
+                  g = ec.codes_grib_new_from_file(fh); v = ec.codes_get_values(g); ec.codes_release(g)
+              return v
+          la, lo = leggi("clat.grib2"), leggi("clon.grib2")
+          if np.abs(la).max() < 3.5: la, lo = np.degrees(la), np.degrees(lo)
+          np.savez_compressed("dati/griglia_icon_global.npz", lat=la.astype("float32"), lon=lo.astype("float32"))
+          print("celle", la.size, la.min(), la.max(), lo.min(), lo.max())
+          X
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull -q --rebase || true
+          git add dati/griglia_icon_global.npz && git commit -m "Coordinate della griglia nativa di ICON globale (DWD)" && git push
