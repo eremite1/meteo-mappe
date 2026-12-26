@@ -11,8 +11,9 @@ jobs:
       - name: Scarica CLAT e CLON dal DWD e salva dati/griglia_icon_global.npz
         run: |
           B=https://opendata.dwd.de/weather/nwp/icon/grib/00
+          curl -s -m 60 $B/clat/ | head -c 1500
           for v in clat clon; do
-            F=$(curl -s -m 60 $B/$v/ | grep -o 'href="icon_global_icosahedral_time-invariant_[^"]*"' | sed 's/href=//;s/"//g' | sort | tail -1)
+            F=$(curl -s -m 60 $B/$v/ | grep -oiE 'icon_global_icosahedral_time-invariant_[0-9]+_[A-Z]+\.grib2\.bz2' | sort -u | tail -1)
             echo "$v: $F"; wget -q "$B/$v/$F" -O $v.grib2.bz2 && bunzip2 -f $v.grib2.bz2
           done
           mkdir -p dati
