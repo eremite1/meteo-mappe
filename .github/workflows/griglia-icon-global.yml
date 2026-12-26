@@ -10,12 +10,10 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-eccodes python3-numpy bzip2 >/dev/null
       - name: Scarica CLAT e CLON dal DWD e salva dati/griglia_icon_global.npz
         run: |
-          B=https://opendata.dwd.de/weather/nwp/icon/grib/00
-          curl -s -m 60 $B/clat/ | head -c 1500
-          for v in clat clon; do
-            F=$(curl -s -m 60 $B/$v/ | grep -oiE 'icon_global_icosahedral_time-invariant_[0-9]+_[A-Z]+\.grib2\.bz2' | sort -u | tail -1)
-            echo "$v: $F"; wget -q "$B/$v/$F" -O $v.grib2.bz2 && bunzip2 -f $v.grib2.bz2
-          done
+          B=https://opendata.dwd.de/weather/nwp/v1/m/icon/p
+          R=$(curl -s -m 60 $B/CLAT/r/ | grep -o 'href="20[^"]*"' | sed 's/href=//;s/"//g;s#/##' | sort | tail -1)
+          echo "corsa $R"
+          wget -q "$B/CLAT/r/$R/s/PT000H00M.grib2" -O clat.grib2; wget -q "$B/CLON/r/$R/s/PT000H00M.grib2" -O clon.grib2
           mkdir -p dati
           python3 - <<'X'
           import numpy as np, eccodes as ec
