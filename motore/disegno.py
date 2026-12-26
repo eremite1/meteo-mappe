@@ -256,7 +256,7 @@ class Disegnatore:
                                 linewidths=extra.get("spessore_contorni", 0.75), alpha=0.85,
                                 transform=self.crs_disegno, zorder=4)
                 try:
-                    ax.clabel(cs, cs.levels, fmt="%d", fontsize=extra.get("testo_contorni", 9), inline=True,
+                    ax.clabel(cs, cs.levels, fmt="%d", fontsize=extra.get("testo_contorni", 10), inline=True,
                               inline_spacing=4, colors=extra.get("colore_etichette", "#22303c"))
                 except Exception:
                     pass
@@ -297,7 +297,7 @@ class Disegnatore:
                           linewidth=1.0, zorder=3)
         if self.interni:
             ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#2e3d4c",
-                              linewidth=0.7, alpha=0.8, zorder=3)
+                              linewidth=0.8, alpha=0.9, zorder=3)
 
         if extra.get("centri") is not None:
             self._centri(ax, extra["centri"], file, campo)
@@ -313,7 +313,7 @@ class Disegnatore:
         # legenda orizzontale a caselle sotto la mappa (come Meteo2), unita' di misura a destra
         ax.apply_aspect()
         pos = ax.get_position()
-        cax = fig.add_axes([pos.x0, pos.y0 - 0.055, pos.width * 0.62, 0.022])
+        cax = fig.add_axes([pos.x0, pos.y0 - 0.04, pos.width * 0.62, 0.02])
         cbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", extend=st["extend"],
                             drawedges=len(livelli) <= 26)
         cbar.outline.set_linewidth(0)
@@ -321,7 +321,7 @@ class Disegnatore:
             cbar.dividers.set_color("white")
             cbar.dividers.set_linewidth(1.5)
         cbar.ax.tick_params(labelsize=10, length=0, pad=4, colors="#33414e")
-        cax.text(1.02, 0.5, unita or p["unita"], transform=cax.transAxes, fontsize=10.5, color="#33414e",
+        cax.text(1.06, 0.5, unita or p["unita"], transform=cax.transAxes, fontsize=10.5, color="#33414e",
                  ha="left", va="center", wrap=True)
         if st.get("tacche"):
             cbar.set_ticks(st["tacche"])
