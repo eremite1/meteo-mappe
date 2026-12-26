@@ -148,8 +148,28 @@ def livelli(da, a, passo):
     return list(np.round(np.arange(da, a + passo / 2, passo), 3))
 
 
-S_TEMP = dict(livelli=livelli(-30, 45, 1), cmap=CMAP_TEMP, extend="both")
-S_TEMP_EU = dict(livelli=livelli(-36, 44, 2), cmap=CMAP_TEMP, extend="both")
+# scala delle temperature "standard" (uguale al WRF): il passaggio dal verde all'azzurro e' esattamente a 0 °C
+# al suolo, a 925 e a 850 hPa; a 500 hPa la stessa scala e' spostata di 30 gradi (confine verde/azzurro a -30 °C).
+# I colori sono legati al valore, non all'intervallo della mappa: -2 °C ha sempre lo stesso azzurro chiaro.
+ANCORE_TEMP = [(-45, "#fbe3fb"), (-38, "#e9a6ef"), (-32, "#c96be0"), (-26, "#9338c9"), (-20, "#5a20b0"),
+               (-15, "#2b31b8"), (-10, "#1f62d8"), (-6, "#2f92f0"), (-3, "#5cbcf7"), (-0.001, "#a3def9"),
+               (0, "#b6e8a6"), (4, "#6fcc5c"), (8, "#33a851"), (12, "#a6d63a"), (16, "#f4e33c"), (20, "#ffbf2e"),
+               (24, "#ff8b1e"), (28, "#f04b1a"), (32, "#c8152c"), (38, "#8c0a3c"), (45, "#5a0050")]
+_CMAP_T_ASS = LinearSegmentedColormap.from_list("temp_ass", [((v + 45) / 90, c) for v, c in ANCORE_TEMP], N=900)
+
+
+def stile_temp(da, a, passo, zero=0, **extra):
+    """Stile di una mappa di temperatura: un colore per gradino, preso dalla scala assoluta (zero = valore che
+    deve cadere sul confine verde/azzurro: 0 al suolo e a 850 hPa, -30 a 500 hPa)."""
+    from matplotlib.colors import to_hex
+    liv = livelli(da, a, passo)
+    centri = [(liv[i] + liv[i + 1]) / 2 - zero for i in range(len(liv) - 1)]
+    col = [to_hex(_CMAP_T_ASS(min(max((v + 45) / 90, 0), 1))) for v in centri]
+    return dict(livelli=liv, colori=col, extend="both", **extra)
+
+
+S_TEMP = stile_temp(-30, 45, 1)
+S_TEMP_EU = stile_temp(-36, 44, 2)
 S_PIOGGIA = dict(livelli=[0.2, 0.5, 1, 2, 5, 10, 15, 20, 30, 50, 75, 100, 150],
                  colori=CMAP_PIOGGIA, extend="max", ombra=True)
 S_PIOGGIA_TOT = dict(livelli=[1, 2, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200],
@@ -343,12 +363,12 @@ def _sinottica(c):
 P("sinottica", "Carta sinottica", "Quota", "fronti, masse d'aria, getto, isobare e centri di pressione (analisi automatica)",
   dict(livelli=[0, 1, 2], colori=["#000000", "#000000"], extend="neither"), {"europa"}, _sinottica)
 P("z500_t500", "Geopotenziale e temperatura a 500 hPa", "Quota", "°C a 500 hPa · isoipse in decametri",
-  dict(livelli=livelli(-44, -4, 2), cmap=CMAP_TEMP, extend="both"), {"italia", "mediterraneo", "europa"},
+  stile_temp(-50, -10, 2, zero=-30), {"italia", "mediterraneo", "europa"},
   lambda c: dict(campo=c.v("temperature_500hPa"),
                  contorni=(c.liscia(c.v("geopotential_height_500hPa"), 1) / 10, None,
                            4 if c.area == "europa" else 2)))
 P("t850", "Temperatura a 850 hPa e geopotenziale", "Quota", "°C a circa 1500 m · isoipse in decametri",
-  dict(livelli=livelli(-28, 30, 2), cmap=CMAP_TEMP, extend="both"), TUTTE,
+  stile_temp(-28, 30, 2), TUTTE,
   lambda c: dict(campo=c.v("temperature_850hPa"),
                  contorni=(c.liscia(c.v("geopotential_height_850hPa"), 1) / 10, None,
                            4 if c.area == "europa" else 2)))
@@ -367,7 +387,7 @@ P("acqua_precipitabile", "Acqua precipitabile", "Quota", "mm di vapore nella col
                 "#5e2a84", "#9e1f86"], "pw"), extend="max"), TUTTE,
   lambda c: c.v("total_column_integrated_water_vapour", minimo=0))
 P("temperatura_mare", "Temperatura del mare", "Quota", "°C in superficie",
-  dict(livelli=livelli(6, 30, 1), cmap=CMAP_TEMP, extend="both", solo_mare=True),
+  stile_temp(6, 30, 1, solo_mare=True),
   {"italia", "mediterraneo", "europa"}, lambda c: c.v("sea_surface_temperature"))
 P("strato_limite", "Altezza dello strato rimescolato", "Quota", "metri",
   dict(livelli=[100, 200, 300, 500, 750, 1000, 1500, 2000, 2500, 3000],
@@ -454,7 +474,7 @@ P("inversione", "Inversione termica", "Temperatura",
   dict(livelli=[-14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10], cmap=plt.get_cmap("RdBu_r"),
        extend="both"), {"lazio"}, lambda c: c.v("temperature_850hPa") - c.t2m())
 P("t925", "Temperatura a 925 hPa (~800 m)", "Temperatura", "°C",
-  dict(livelli=livelli(-24, 34, 2), cmap=CMAP_TEMP, extend="both"), LOC,
+  stile_temp(-24, 34, 2), LOC,
   lambda c: c.v("temperature_925hPa"))
 P("tipo_precipitazione", "Pioggia, neve o mista", "Precipitazioni", "tipo di precipitazione nelle ore precedenti",
   dict(livelli=[0.5, 1.5, 2.5, 3.5], colori=["#2f80ed", "#f2a12e", "#d6249f"], extend="neither",
@@ -503,7 +523,7 @@ P("instabilita_potenziale", "Instabilità potenziale", "Temporali",
   lambda c: C.theta_e(c.v("temperature_850hPa"), c.td_livello("850hPa"), 850.0)
             - C.theta_e(c.v("temperature_500hPa"), c.td_livello("500hPa"), 500.0))
 P("temperatura_suolo", "Temperatura del terreno in superficie", "Suolo e agricoltura", "°C",
-  dict(livelli=livelli(-10, 40, 2), cmap=CMAP_TEMP, extend="both"), LOC,
+  stile_temp(-10, 40, 2), LOC,
   lambda c: c.primo("soil_temperature_0cm", "soil_temperature_0_to_7cm"))
 P("umidita_suolo", "Umidità del terreno (primi cm)", "Suolo e agricoltura", "% di acqua nel terreno",
   dict(livelli=[5, 10, 15, 20, 25, 30, 35, 40, 45], cmap=cm(["#8c510a", "#d8b365", "#f6e8c3", "#c7eae5",
