@@ -1090,8 +1090,11 @@ if __name__ == "__main__":
     # se nel frattempo la stessa corsa è già stata pubblicata, non rifaccio il lavoro
     if os.environ.get("FORZA", "false").lower() != "true":
         from .controlla import corsa_pubblicata, corsa_disponibile
-        nuova = corsa_disponibile(modello)
-        if nuova and all(corsa_pubblicata(modello, a) == nuova for a in (aree or MODELLI[modello]["aree"])):
+        # confronto area per area: ogni area puo' avere una corsa diversa (es. l'Europa chiede corse piu' lunghe),
+        # prima si confrontava con la corsa comune a tutte le aree e il Lazio restava indietro di una corsa
+        def _nuova(a):
+            return corsa_disponibile(modello, a)
+        if all(_nuova(a) and corsa_pubblicata(modello, a) == _nuova(a) for a in (aree or MODELLI[modello]["aree"])):
             log(f"{modello}: corsa già pubblicata, niente da fare.")
             sys.exit(0)
     n = esegui(modello, max_istanti=mx, aree=aree)
