@@ -12,8 +12,30 @@ from PIL import Image
 
 from .catalogo import AREE
 
-COLORE_MARE = "#e6ebf0"
+COLORE_MARE = "#dbe3ec"
 FIRMA = "www.meteonerola.it"
+
+# (26/12/2026) stile "Meteo2 HRF": carattere Inter (incluso nel repository, licenza libera OFL), mappe grandi,
+# intestazione pulita sopra, legenda orizzontale a caselle sotto, coste sottili blu-notte, citta' con alone bianco
+try:
+    from matplotlib import font_manager as _fm
+    _cart = os.path.join(os.path.dirname(os.path.abspath(__file__)), "font")
+    for _f in ("Inter-Regular.otf", "Inter-SemiBold.otf", "Inter-Bold.otf"):
+        if os.path.exists(os.path.join(_cart, _f)):
+            _fm.fontManager.addfont(os.path.join(_cart, _f))
+    plt.rcParams["font.family"] = ["Inter", "DejaVu Sans"]
+except Exception:
+    pass
+COL_TESTO = "#0f2233"
+COL_COSTE = "#1c2b3a"
+LARGHEZZA = 13.0          # pollici a 100 dpi = 1300 pixel di larghezza
+
+# isolinee automatiche (valori scritti sulle linee) per tutti i modelli, multimodello compreso
+ISOLINEE = {"temperatura": {"lazio": 2, "italia": 2, "mediterraneo": 4, "europa": 4},
+            "tmax_giorno": {"lazio": 2, "italia": 2, "mediterraneo": 4, "europa": 4},
+            "tmin_giorno": {"lazio": 2, "italia": 2, "mediterraneo": 4, "europa": 4},
+            "zero_termico": {"*": 250, "mediterraneo": 500, "europa": 500},
+            "quota_neve": {"*": 250, "mediterraneo": 500, "europa": 500}}
 
 
 class Disegnatore:
@@ -152,8 +174,17 @@ class Disegnatore:
         extra = extra or {}
         st = p.get("stile_europa") if (self.area == "europa" and p.get("stile_europa")) else p["stile"]
         pc = self.dati_crs
-        fig = plt.figure(figsize=self.a["figsize"], facecolor="white")
-        ax = plt.axes(projection=self.proj)
+        if contorni is None and p["id"] in ISOLINEE and not extra.get("senza_isolinee"):
+            pa = ISOLINEE[p["id"]].get(self.area, ISOLINEE[p["id"]].get("*"))
+            if pa and np.isfinite(campo).any():
+                from scipy.ndimage import gaussian_filter
+                passo_g = abs(float(self.lat[1] - self.lat[0]))
+                sig = max(1.0, (0.07 if p["id"] == "temperatura" and self.area == "lazio" else 0.06 if self.area == "lazio" else 0.08) / passo_g)
+                base = np.where(np.isfinite(campo), campo, np.nanmean(campo))
+                contorni = (gaussian_filter(base.astype(np.float32), sig), None, pa)
+        fw, fh = self.a["figsize"]
+        fig = plt.figure(figsize=(LARGHEZZA, LARGHEZZA * fh / fw + 1.6), facecolor="white")
+        ax = fig.add_axes([0.015, 0.11, 0.97, 0.80], projection=self.proj)
         ax.set_extent(self.a["extent"], crs=pc)
         ax.set_facecolor("#efefef")              # grigio = nessun dato del modello
 
@@ -225,11 +256,12 @@ class Disegnatore:
                 if v.size:
                     cl = np.arange(np.floor(v.min() / passo) * passo, np.ceil(v.max() / passo) * passo + passo, passo)
             if cl is not None and len(cl) > 1:
-                cs = ax.contour(self.X, self.Y, cf, levels=cl, colors=extra.get("colore_contorni", "#1a1a1a"),
-                                linewidths=extra.get("spessore_contorni", 0.7), transform=self.crs_disegno, zorder=4)
+                cs = ax.contour(self.X, self.Y, cf, levels=cl, colors=extra.get("colore_contorni", "#2b3540"),
+                                linewidths=extra.get("spessore_contorni", 0.75), alpha=0.85,
+                                transform=self.crs_disegno, zorder=4)
                 try:
-                    ax.clabel(cs, cs.levels, fmt="%d", fontsize=extra.get("testo_contorni", 7), inline=True,
-                              colors=extra.get("colore_etichette"))
+                    ax.clabel(cs, cs.levels, fmt="%d", fontsize=extra.get("testo_contorni", 10), inline=True,
+                              inline_spacing=4, colors=extra.get("colore_etichette", "#22303c"))
                 except Exception:
                     pass
 
@@ -263,54 +295,82 @@ class Disegnatore:
                               zorder=2 if st.get("solo_terra") else 0.6)
         ax.add_geometries(self.laghi, self.crs_geo, facecolor=COLORE_MARE, edgecolor="#5a7a99",
                           linewidth=0.4, zorder=2)
-        ax.add_geometries(self.coste, self.crs_geo, facecolor="none", edgecolor="#000000",
-                          linewidth=1.0 if self.area != "europa" else 0.6, zorder=3)
-        ax.add_geometries(self.stati, self.crs_geo, facecolor="none", edgecolor="#000000",
-                          linewidth=0.8, zorder=3)
+        ax.add_geometries(self.coste, self.crs_geo, facecolor="none", edgecolor=COL_COSTE,
+                          linewidth=1.1 if self.area != "europa" else 0.7, zorder=3)
+        ax.add_geometries(self.stati, self.crs_geo, facecolor="none", edgecolor=COL_COSTE,
+                          linewidth=1.0, zorder=3)
         if self.interni:
-            ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#2a2a2a",
-                              linewidth=0.5, zorder=3)
+            ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#2e3d4c",
+                              linewidth=0.8, alpha=0.9, zorder=3)
 
         if extra.get("centri") is not None:
             self._centri(ax, extra["centri"], file, campo)
 
+        import matplotlib.patheffects as pe
+        alone = [pe.withStroke(linewidth=3, foreground="white")]
         for nome, (lo, la) in self.a["citta"].items():
-            ax.plot(lo, la, marker="o", color="black", markersize=3.2, transform=pc, zorder=5)
-            ax.text(lo, la, " " + nome, transform=pc, fontsize=7.5, fontweight="bold",
-                    va="center", ha="left", zorder=6,
-                    bbox=dict(boxstyle="square,pad=0.1", facecolor="white", alpha=0.75,
-                              edgecolor="none"))
+            ax.plot(lo, la, marker="o", color=COL_TESTO, markersize=4, markeredgecolor="white",
+                    markeredgewidth=0.8, transform=pc, zorder=5)
+            ax.text(lo, la, "  " + nome, transform=pc, fontsize=10.5, fontweight="semibold", color=COL_TESTO,
+                    va="center", ha="left", zorder=6, path_effects=alone, clip_on=True)
 
-        cbar = fig.colorbar(mesh, ax=ax, orientation="vertical", pad=0.025, shrink=0.86,
-                            aspect=30, extend=st["extend"])
-        cbar.set_label(unita or p["unita"], fontsize=8.5, fontweight="bold")
-        cbar.ax.tick_params(labelsize=7.5)
+        # legenda orizzontale a caselle sotto la mappa (come Meteo2), unita' di misura a destra
+        ax.apply_aspect()
+        pos = ax.get_position()
+        cax = fig.add_axes([pos.x0, pos.y0 - 0.04, pos.width * 0.62, 0.02])
+        cbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", extend=st["extend"],
+                            drawedges=len(livelli) <= 26)
+        cbar.outline.set_linewidth(0)
+        if len(livelli) <= 26:
+            cbar.dividers.set_color("white")
+            cbar.dividers.set_linewidth(1.5)
+        cbar.ax.tick_params(labelsize=10, length=0, pad=4, colors="#33414e")
+        cax.text(1.06, 0.5, unita or p["unita"], transform=cax.transAxes, fontsize=10.5, color="#33414e",
+                 ha="left", va="center", wrap=True)
         if st.get("tacche"):
             cbar.set_ticks(st["tacche"])
             cbar.set_ticklabels([f"{x:g}" for x in st["tacche"]])
-        if st.get("etichette"):
+        elif st.get("etichette"):
             # scala a categorie: scritte al posto dei numeri
             centri = [(livelli[i] + livelli[i + 1]) / 2 for i in range(len(livelli) - 1)]
             cbar.set_ticks(centri)
-            cbar.set_ticklabels(st["etichette"], fontsize=8.5, fontweight="bold")
-            cbar.ax.tick_params(length=0)
+            cbar.set_ticklabels(st["etichette"], fontsize=8.5, fontweight="semibold")
+        elif len(livelli) > 16:
+            k = int(np.ceil(len(livelli) / 15))
+            tk = [x for x in livelli if round(x / (livelli[1] - livelli[0])) % k == 0] if len(livelli) > 1 else livelli
+            cbar.set_ticks(tk)
+            cbar.set_ticklabels([f"{x:g}" for x in tk])
+        else:
+            cbar.set_ticks(livelli)
+            cbar.set_ticklabels([f"{x:g}" for x in livelli])
 
-        ax.set_title(p["titolo"], loc="left", fontsize=14, fontweight="bold", pad=24)
-        ax.set_title(titolo_modello, loc="right", fontsize=11.5, fontweight="bold",
-                     color="#1f4e79", pad=24)
-        ax.text(0, 1.012, data, transform=ax.transAxes, fontsize=10.5, color="#333333",
-                ha="left", va="bottom")
-        ax.text(1, 1.012, scadenza, transform=ax.transAxes, fontsize=10.5, fontweight="bold",
-                color="#555555", ha="right", va="bottom")
-        ax.text(0.012, 0.018, info, transform=ax.transAxes, fontsize=6.3, color="#555555",
-                ha="left", va="bottom", zorder=10,
-                bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.85, edgecolor="none"))
-        ax.text(0.988, 0.018, FIRMA, transform=ax.transAxes, fontsize=7.5, fontweight="bold",
-                ha="right", va="bottom", zorder=10,
-                bbox=dict(boxstyle="round,pad=0.35", facecolor="white", alpha=0.9, edgecolor="#aaaaaa"))
+        # intestazione MeteoNerola: fascia blu-notte sopra la mappa con titolo bianco, modello in un'etichetta
+        # colorata a destra; sotto la legenda una riga grigia con le informazioni sulla corsa
+        from matplotlib.patches import FancyBboxPatch
+        W, H = fig.get_size_inches()
+        alto = 0.95 / H
+        fascia = FancyBboxPatch((pos.x0, pos.y1 + 0.004), pos.width, alto, boxstyle="round,pad=0,rounding_size=0.006",
+                                transform=fig.transFigure, facecolor="#12324a", edgecolor="none", zorder=0)
+        fig.patches.append(fascia)
+        y_t = pos.y1 + 0.004 + alto * 0.62
+        y_d = pos.y1 + 0.004 + alto * 0.22
+        x0, x1 = pos.x0 + 0.012, pos.x1 - 0.012
+        fig.text(x0, y_t, p["titolo"], fontsize=22, fontweight="bold", color="white", ha="left", va="center")
+        fig.text(x0, y_d, data, fontsize=13, color="#b9cddd", ha="left", va="center")
+        fig.text(x1, y_t, f" {titolo_modello} ", fontsize=15, fontweight="bold", color="#12324a", ha="right",
+                 va="center", bbox=dict(boxstyle="round,pad=0.35,rounding_size=0.6", facecolor="#7fd1c7",
+                                        edgecolor="none"))
+        fig.text(x1, y_d, scadenza, fontsize=13, fontweight="semibold", color="white", ha="right", va="center")
+        fig.text(pos.x0, pos.y0 - 0.075, info, fontsize=9.5, color="#6b7783", ha="left", va="top")
+        for s in ax.spines.values():
+            s.set_edgecolor("#c3ccd5")
+            s.set_linewidth(0.8)
+        ax.text(0.985, 0.022, FIRMA, transform=ax.transAxes, fontsize=12.5, fontweight="bold",
+                color="white", ha="right", va="bottom", zorder=10,
+                bbox=dict(boxstyle="round,pad=0.4,rounding_size=0.5", facecolor="#12324a", edgecolor="none", alpha=0.92))
 
         buf = io.BytesIO()
-        fig.savefig(buf, dpi=140, bbox_inches="tight", facecolor="white")
+        fig.savefig(buf, dpi=100, bbox_inches="tight", pad_inches=0.25, facecolor="white")
         plt.close(fig)
         # immagine a 256 colori: stessa resa, file 3-4 volte più leggero
         buf.seek(0)

@@ -906,16 +906,7 @@ def _fai_istante(compito):
                     campo, contorni, frecce, extra = r, None, None, None
                 if campo is None or not np.isfinite(campo).any():
                     continue
-                # (22/12/2026) linee con il valore scritto sopra i colori, per leggere il numero esatto
-                if contorni is None and p["id"] in ISOLINEE:
-                    passi = ISOLINEE[p["id"]]
-                    pa = passi.get(area, passi.get("*"))
-                    if pa:
-                        from scipy.ndimage import gaussian_filter
-                        sig = {"lazio": 14 if p["id"] == "temperatura" else 8, "italia": 2.5, "mediterraneo": 1.5, "europa": 1.2}.get(area, 1)
-                        base = np.where(np.isfinite(campo), campo, np.nanmean(campo))
-                        contorni = (gaussian_filter(base.astype(np.float32), sig), None, pa)
-                        extra = dict(extra or {}, colore_contorni="#1a1a1a", spessore_contorni=0.6, testo_contorni=7.5)
+                # le isolinee col valore scritto (temperatura, zero termico, quota neve) le aggiunge disegno.py
                 unita = p["unita"]
                 if p["id"] in ("pioggia", "pioggia_isobare", "rovesci", "neve") and h > 0:
                     passo_eff = L.passo[area]
