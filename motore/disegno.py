@@ -169,6 +169,10 @@ class Disegnatore:
                       transform=pc, zorder=0.5)
 
         livelli = st["livelli"]
+        if "temp_zero" in st:
+            # livelli adattati alla corsa (es. temperatura sul Lazio): i colori restano quelli assoluti del valore
+            from .catalogo import colori_temp
+            st = dict(st, colori=colori_temp(list(livelli), st["temp_zero"]))
         if "colori" in st:
             cmap = ListedColormap(st["colori"])
             if st.get("inverso"):
