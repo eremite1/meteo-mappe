@@ -107,13 +107,20 @@ N_MINIMO = 30        # confronti minimi perché un errore della pagella sia cons
 # Pesi dalla pagella
 # ---------------------------------------------------------------------------
 def carica_pagella():
-    try:
-        r = requests.get(URL_PAGELLA, timeout=60)
-        r.raise_for_status()
-        return r.json()
-    except Exception as e:
-        G.avviso(f"pagella non disponibile, pesi uguali: {e}")
-        return None
+    # piu' tentativi (GitHub ogni tanto risponde "503 troppe connessioni") e in ultimo il ramo via API
+    import time as _t
+    ultimo = None
+    for k in range(6):
+        for url in (URL_PAGELLA, "https://github.com/eremite1/meteo-mappe/raw/pagella/pagella.json"):
+            try:
+                r = requests.get(url, timeout=60)
+                r.raise_for_status()
+                return r.json()
+            except Exception as e:
+                ultimo = e
+        _t.sleep(10 * (k + 1))
+    G.avviso(f"pagella non disponibile, pesi uguali: {ultimo}")
+    return None
 
 
 def fascia_di(ore):
