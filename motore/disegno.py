@@ -256,8 +256,8 @@ class Disegnatore:
                 if v.size:
                     cl = np.arange(np.floor(v.min() / passo) * passo, np.ceil(v.max() / passo) * passo + passo, passo)
             if cl is not None and len(cl) > 1:
-                cs = ax.contour(self.X, self.Y, cf, levels=cl, colors=extra.get("colore_contorni", "#2b3540"),
-                                linewidths=extra.get("spessore_contorni", 0.75), alpha=0.85,
+                cs = ax.contour(self.X, self.Y, cf, levels=cl, colors=extra.get("colore_contorni", "#3a4652"),
+                                linewidths=extra.get("spessore_contorni", 0.45), alpha=0.7,
                                 transform=self.crs_disegno, zorder=4)
                 try:
                     ax.clabel(cs, cs.levels, fmt="%d", fontsize=extra.get("testo_contorni", 10), inline=True,
@@ -296,12 +296,12 @@ class Disegnatore:
         ax.add_geometries(self.laghi, self.crs_geo, facecolor=COLORE_MARE, edgecolor="#5a7a99",
                           linewidth=0.4, zorder=2)
         ax.add_geometries(self.coste, self.crs_geo, facecolor="none", edgecolor=COL_COSTE,
-                          linewidth=1.1 if self.area != "europa" else 0.7, zorder=3)
+                          linewidth=1.5 if self.area != "europa" else 0.9, zorder=3)
         ax.add_geometries(self.stati, self.crs_geo, facecolor="none", edgecolor=COL_COSTE,
-                          linewidth=1.0, zorder=3)
+                          linewidth=1.4, zorder=3)
         if self.interni:
             ax.add_geometries(self.interni, self.crs_geo, facecolor="none", edgecolor="#2e3d4c",
-                              linewidth=0.8, alpha=0.9, zorder=3)
+                              linewidth=0.9, alpha=0.95, zorder=3)
 
         if extra.get("centri") is not None:
             self._centri(ax, extra["centri"], file, campo)
@@ -325,8 +325,9 @@ class Disegnatore:
             cbar.dividers.set_color("white")
             cbar.dividers.set_linewidth(1.5)
         cbar.ax.tick_params(labelsize=10, length=0, pad=4, colors="#33414e")
-        cax.text(1.06, 0.5, unita or p["unita"], transform=cax.transAxes, fontsize=10.5, color="#33414e",
-                 ha="left", va="center", wrap=True)
+        import textwrap as _tw
+        cax.text(1.06, 0.5, "\n".join(_tw.wrap(str(unita or p["unita"]), 34)[:3]), transform=cax.transAxes, fontsize=10.5, color="#33414e",
+                 ha="left", va="center")
         if st.get("tacche"):
             cbar.set_ticks(st["tacche"])
             cbar.set_ticklabels([f"{x:g}" for x in st["tacche"]])
@@ -361,6 +362,8 @@ class Disegnatore:
                  va="center", bbox=dict(boxstyle="round,pad=0.35,rounding_size=0.6", facecolor="#7fd1c7",
                                         edgecolor="none"))
         fig.text(x1, y_d, scadenza, fontsize=13, fontweight="semibold", color="white", ha="right", va="center")
+        import textwrap
+        info = "\n".join(textwrap.wrap(str(info), 150)[:2])      # mai piu' larga della mappa: immagini tutte uguali
         fig.text(pos.x0, pos.y0 - 0.075, info, fontsize=9.5, color="#6b7783", ha="left", va="top")
         for s in ax.spines.values():
             s.set_edgecolor("#c3ccd5")
