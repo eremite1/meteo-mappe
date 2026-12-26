@@ -1,0 +1,41 @@
+# PROVA della grafica delle mappe: pochi parametri, poche ore, immagini nel ramo "prova-grafica". Si avvia a mano.
+name: "Prova grafica mappe"
+on:
+  workflow_dispatch:
+    inputs:
+      modello:
+        default: 'icon2i'
+      area:
+        default: 'lazio'
+      parametri:
+        default: 'temperatura,zero_termico,pioggia,vento'
+      ore:
+        default: '2'
+permissions:
+  contents: write
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: pip
+        cache-dependency-path: requirements-mappe.txt
+    - run: pip install -q -r requirements-mappe.txt
+    - uses: actions/cache@v4
+      with:
+        path: ~/.local/share/cartopy
+        key: cartopy-naturalearth-v2
+    - name: Genera
+      env:
+        FORZA: 'true'
+        SOLO_PARAMETRI: ${{ inputs.parametri }}
+      run: python -m motore.genera ${{ inputs.modello }} ${{ inputs.area }} ${{ inputs.ore }} 2>&1 | tail -30
+    - name: Pubblica nel ramo prova-grafica
+      run: |
+        mkdir -p /tmp/p && cp uscita/${{ inputs.area }}/*.png /tmp/p/ 2>/dev/null; ls /tmp/p | head -30
+        cd /tmp/p && git init -q -b prova-grafica && git add -A && git -c user.name=bot -c user.email=bot@x commit -q -m prova
+        git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" prova-grafica
