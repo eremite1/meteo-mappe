@@ -200,6 +200,10 @@ class Disegnatore:
                       transform=pc, zorder=0.5)
 
         livelli = st["livelli"]
+        if "temp_zero" in st:
+            # livelli adattati alla corsa (es. temperatura sul Lazio): i colori restano quelli assoluti del valore
+            from .catalogo import colori_temp
+            st = dict(st, colori=colori_temp(list(livelli), st["temp_zero"]))
         if "colori" in st:
             cmap = ListedColormap(st["colori"])
             if st.get("inverso"):
@@ -340,21 +344,30 @@ class Disegnatore:
             cbar.set_ticks(livelli)
             cbar.set_ticklabels([f"{x:g}" for x in livelli])
 
-        # intestazione: titolo grande, modello a destra, data e scadenza, riga informativa grigia
-        def riga(x, dy, testo, **kw):
-            ax.annotate(testo, xy=(x, 1), xycoords="axes fraction", xytext=(0, dy), textcoords="offset points",
-                        ha="left" if x == 0 else "right", va="bottom", annotation_clip=False, **kw)
-        riga(0, 44, p["titolo"], fontsize=23, fontweight="bold", color=COL_TESTO)
-        riga(1, 44, titolo_modello, fontsize=20, fontweight="bold", color="#1d6fb8")
-        riga(0, 22, data, fontsize=14, color="#3d4b58")
-        riga(1, 22, scadenza, fontsize=14, fontweight="semibold", color="#3d4b58")
-        riga(0, 6, info, fontsize=9.5, color="#6b7783")
+        # intestazione MeteoNerola: fascia blu-notte sopra la mappa con titolo bianco, modello in un'etichetta
+        # colorata a destra; sotto la legenda una riga grigia con le informazioni sulla corsa
+        from matplotlib.patches import FancyBboxPatch
+        W, H = fig.get_size_inches()
+        alto = 0.95 / H
+        fascia = FancyBboxPatch((pos.x0, pos.y1 + 0.004), pos.width, alto, boxstyle="round,pad=0,rounding_size=0.006",
+                                transform=fig.transFigure, facecolor="#12324a", edgecolor="none", zorder=0)
+        fig.patches.append(fascia)
+        y_t = pos.y1 + 0.004 + alto * 0.62
+        y_d = pos.y1 + 0.004 + alto * 0.22
+        x0, x1 = pos.x0 + 0.012, pos.x1 - 0.012
+        fig.text(x0, y_t, p["titolo"], fontsize=22, fontweight="bold", color="white", ha="left", va="center")
+        fig.text(x0, y_d, data, fontsize=13, color="#b9cddd", ha="left", va="center")
+        fig.text(x1, y_t, f" {titolo_modello} ", fontsize=15, fontweight="bold", color="#12324a", ha="right",
+                 va="center", bbox=dict(boxstyle="round,pad=0.35,rounding_size=0.6", facecolor="#7fd1c7",
+                                        edgecolor="none"))
+        fig.text(x1, y_d, scadenza, fontsize=13, fontweight="semibold", color="white", ha="right", va="center")
+        fig.text(pos.x0, pos.y0 - 0.075, info, fontsize=9.5, color="#6b7783", ha="left", va="top")
         for s in ax.spines.values():
             s.set_edgecolor("#c3ccd5")
             s.set_linewidth(0.8)
-        ax.text(0.985, 0.022, FIRMA, transform=ax.transAxes, fontsize=13, fontweight="bold",
-                color="#4a5866", ha="right", va="bottom", zorder=10,
-                path_effects=[pe.withStroke(linewidth=3.5, foreground="white")])
+        ax.text(0.985, 0.022, FIRMA, transform=ax.transAxes, fontsize=12.5, fontweight="bold",
+                color="white", ha="right", va="bottom", zorder=10,
+                bbox=dict(boxstyle="round,pad=0.4,rounding_size=0.5", facecolor="#12324a", edgecolor="none", alpha=0.92))
 
         buf = io.BytesIO()
         fig.savefig(buf, dpi=100, bbox_inches="tight", pad_inches=0.25, facecolor="white")

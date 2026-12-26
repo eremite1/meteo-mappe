@@ -161,11 +161,15 @@ _CMAP_T_ASS = LinearSegmentedColormap.from_list("temp_ass", [((v + 45) / 90, c) 
 def stile_temp(da, a, passo, zero=0, **extra):
     """Stile di una mappa di temperatura: un colore per gradino, preso dalla scala assoluta (zero = valore che
     deve cadere sul confine verde/azzurro: 0 al suolo e a 850 hPa, -30 a 500 hPa)."""
-    from matplotlib.colors import to_hex
     liv = livelli(da, a, passo)
+    return dict(livelli=liv, colori=colori_temp(liv, zero), extend="both", temp_zero=zero, **extra)
+
+
+def colori_temp(liv, zero=0):
+    """Un colore per ogni gradino tra i livelli, preso dalla scala assoluta delle temperature."""
+    from matplotlib.colors import to_hex
     centri = [(liv[i] + liv[i + 1]) / 2 - zero for i in range(len(liv) - 1)]
-    col = [to_hex(_CMAP_T_ASS(min(max((v + 45) / 90, 0), 1))) for v in centri]
-    return dict(livelli=liv, colori=col, extend="both", **extra)
+    return [to_hex(_CMAP_T_ASS(min(max((v + 45) / 90, 0), 1))) for v in centri]
 
 
 S_TEMP = stile_temp(-30, 45, 1)
