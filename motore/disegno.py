@@ -363,7 +363,8 @@ class Disegnatore:
                                         edgecolor="none"))
         fig.text(x1, y_d, scadenza, fontsize=13, fontweight="semibold", color="white", ha="right", va="center")
         import textwrap
-        info = "\n".join(textwrap.wrap(str(info), 150)[:2])      # mai piu' larga della mappa: immagini tutte uguali
+        righe = textwrap.wrap(str(info), 150)[:2]
+        info = "\n".join(righe + [" "] * (2 - len(righe)))      # sempre 2 righe: tutte le immagini della stessa misura
         fig.text(pos.x0, pos.y0 - 0.075, info, fontsize=9.5, color="#6b7783", ha="left", va="top")
         for s in ax.spines.values():
             s.set_edgecolor("#c3ccd5")
