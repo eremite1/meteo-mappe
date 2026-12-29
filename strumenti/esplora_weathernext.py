@@ -1,28 +1,21 @@
-"""Prova di accesso a WeatherNext: elenca i dati e descrive l'ultima corsa."""
+"""Prova di accesso a WeatherNext: elenca i dati e descrive le corse."""
 import sys, gcsfs, xarray as xr
 fs = gcsfs.GCSFileSystem(token=sys.argv[1])
-for b in ["weathernext3_statistics_spatial", "weathernext3_spatial", "weathernext_2_0_0", "weathernext2_statistics_spatial"]:
-    try:
-        cont = fs.ls(b)
-        print(f"\n=== {b}: {len(cont)} voci"); [print("  ", c) for c in cont[:15]]
-        if len(cont) > 15: print("   ...", cont[-5:])
-    except Exception as e:
-        print(f"\n=== {b}: ERRORE {type(e).__name__}: {str(e)[:200]}")
-def scendi(p, liv=0):
-    if liv > 4: return
-    try: c = fs.ls(p)
-    except Exception as e: print("  err", p, e); return
-    print("  " * liv, p, len(c))
-    z = [x for x in c if x.endswith((".zarr", ".zarr/")) or x.split("/")[-1] in (".zmetadata", "zarr.json")]
-    if z:
-        base = p if any(x.split("/")[-1] in (".zmetadata", "zarr.json") for x in c) else sorted(z)[-1]
-        print("APRO", base)
+R = "weathernext3_statistics_spatial/weathernext_3_0_0_statistics"
+for p in [R, R + "/zarr"] + [R + "/zarr/" + a for a in ("2025", "2026")]:
+    try: print(p, "->", [x.split("/")[-1] for x in fs.ls(p)])
+    except Exception as e: print(p, "err", e)
+for p in sorted(x for x in fs.ls(R + "/zarr") if fs.isdir(x)):
+    for z in fs.ls(p):
+        if not z.endswith(".zarr"): continue
         try:
-            ds = xr.open_zarr(fs.get_mapper(base), consolidated=None)
-            print(ds)
-        except Exception as e: print("err apertura", e)
-        return True
-    sub = sorted(x for x in c if fs.isdir(x))
-    for s in sub[-2:]:
-        if scendi(s, liv + 1): return True
-scendi("weathernext3_statistics_spatial")
+            ds = xr.open_zarr(fs.get_mapper(z), consolidated=None)
+            print("\n###", z, "init:", str(ds.init_time.values[0])[:13], "->", str(ds.init_time.values[-1])[:13], "n", ds.sizes["init_time"])
+        except Exception as e: print("err", z, e)
+print("\nlead (ore):", [int(x) // 3600 for x in ds.lead_time_secs.values])
+nomi = sorted(set(v.rsplit("_", 1)[0] for v in ds.data_vars))
+print("\nVARIABILI:", nomi)
+print("\nSUFFISSI:", sorted(set(v.rsplit("_", 1)[1] for v in ds.data_vars)))
+for v in ds.data_vars:
+    if ds[v].dims != ds[list(ds.data_vars)[0]].dims: print("dims diverse:", v, ds[v].dims)
+v = list(ds.data_vars)[0]; print("\nattrs", v, dict(ds[v].attrs)); print("chunks", ds[v].encoding.get("chunks"))
