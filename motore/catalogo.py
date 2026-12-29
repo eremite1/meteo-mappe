@@ -60,6 +60,12 @@ MODELLI = {
     "gem": dict(nome="GEM", ris="15 km", sigma=20, min_ore=200,
                 fonti={"*": ["cmc_gem_gdps_15km", "cmc_gem_gdps_15km_upper_level"]},
                 aree={"italia": (3, 240), "mediterraneo": (3, 240), "europa": (3, 240)}),
+    # (29/12/2026) WeatherNext 3 di Google DeepMind: media dell'ensemble (64 membri) a 0,1°, un dato ogni ora fino a 15 giorni.
+    # Solo parametri al suolo (le quote sono nell'archivio a pagamento). Dati letti da motore/fonte_wn3.py
+    "wn3": dict(nome="WeatherNext 3", ris="0,1° ≈ 11 km · IA, media di 64 membri", sigma=15, min_ore=300,
+                fonti={"*": ["weathernext3"]},
+                aree={"lazio": (1, 72), "italia": (3, 168), "mediterraneo": (6, 240), "europa": (6, 360)},
+                crediti="dati sperimentali Google DeepMind WeatherNext, non sostituiscono le allerte ufficiali"),
     # ENSEMBLE (30 novembre 2026): lo "spread" di ogni modello, cioè quanto le sue tante corse leggermente diverse
     # (i "membri") sono in disaccordo. Si disegnano solo le mappe di affidabilità (e la media per pressione e quota).
     "ecmwfens": dict(nome="ECMWF ENS", ris="9 km · 51 membri", sigma=12, min_ore=140,

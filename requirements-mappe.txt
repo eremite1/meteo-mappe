@@ -9,3 +9,6 @@ omfiles
 fsspec
 s3fs
 pygrib
+gcsfs
+xarray
+zarr

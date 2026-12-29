@@ -25,8 +25,15 @@ def fs():
     return _fs
 
 
+def _wn3(dataset):
+    return dataset.startswith("weathernext3")
+
+
 def ultimo(dataset):
     """Contenuto di latest.json (ultima corsa completa) del dataset, o None."""
+    if _wn3(dataset):
+        from . import fonte_wn3
+        return fonte_wn3.ultimo(dataset)
     try:
         r = requests.get(f"{URL_BASE}{dataset}/latest.json", timeout=30)
         if r.status_code != 200:
@@ -74,6 +81,9 @@ def tempi_corsa(dataset, corsa):
 
 def info_corsa(dataset, corsa, base=None):
     """Come ultimo(), ma per una corsa specifica (anche non la più recente)."""
+    if _wn3(dataset):
+        from . import fonte_wn3
+        return fonte_wn3.info_corsa(dataset, corsa, base)
     base = base or ultimo(dataset)
     if base is None:
         return None
@@ -171,6 +181,12 @@ def sottogriglia_o1280(bb):
 # ---------------------------------------------------------------------------
 class FileOM:
     """Scarica il file .om intero (molto più veloce che leggerlo a pezzi) e lo legge in locale."""
+
+    def __new__(cls, dataset, *a, **k):
+        if _wn3(dataset):
+            from . import fonte_wn3
+            return fonte_wn3.FileWN3(dataset, *a, **k)
+        return super().__new__(cls)
 
     def __init__(self, dataset, info, valido, tentativi=4, cartella="/tmp/om"):
         import omfiles

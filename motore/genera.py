@@ -914,6 +914,8 @@ def _fai_istante(compito):
                 info = f"Modello {L.cfg['nome']} ({L.cfg.get('ris_aree', {}).get(area, L.cfg['ris'])}) · corsa {L.corsa:%d/%m %H} UTC · ora italiana ({ora_utc})"
                 if p["id"] in ("temperatura", "delta_t24", "percepita", "bulbo_umido", "gelate", "incendi", "tmax_giorno", "tmin_giorno", "delta_tmax", "delta_tmin") and area == "lazio" and L.terreno is not None:
                     info = f"Modello {L.cfg['nome']} ({L.cfg.get('ris_aree', {}).get(area, L.cfg['ris'])}) · dettaglio del terreno a 500 m · corsa {L.corsa:%d/%m %H} UTC"
+                if L.cfg.get("crediti"):
+                    info += " · " + L.cfg["crediti"]
                 nome = f"{p['id']}_h{h:03d}.png"
                 if p.get("giornata"):
                     data_p = data.split(",")[0] + " · giornata intera"

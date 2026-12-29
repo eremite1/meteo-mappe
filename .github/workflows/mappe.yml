@@ -31,7 +31,10 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.11'
-    - run: pip install -q requests numpy scipy matplotlib
+    - run: pip install -q requests numpy scipy matplotlib gcsfs
+    - name: Chiave WeatherNext (Google Cloud)
+      env: {CHIAVE: '${{ secrets.WEATHERNEXT_KEY }}'}
+      run: printf '%s' "$CHIAVE" > /tmp/weathernext.json
     - id: c
       run: python -m motore.controlla "${{ github.event.inputs.modelli || 'auto' }}" "${{ github.event.inputs.forza || 'false' }}" >> "$GITHUB_OUTPUT"
     - run: cat "$GITHUB_OUTPUT"
@@ -62,6 +65,9 @@ jobs:
       with:
         path: ~/.local/share/cartopy
         key: cartopy-naturalearth-v2
+    - name: Chiave WeatherNext (Google Cloud)
+      env: {CHIAVE: '${{ secrets.WEATHERNEXT_KEY }}'}
+      run: printf '%s' "$CHIAVE" > /tmp/weathernext.json
     - name: Genera le mappe
       env:
         FORZA: ${{ github.event.inputs.forza || 'false' }}
