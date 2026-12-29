@@ -114,4 +114,6 @@ if __name__ == "__main__":
     forza = len(sys.argv) > 2 and sys.argv[2].lower() in ("true", "1", "forza", "si")
     lavori = da_aggiornare(scelta, forza)
     print("lavori=" + json.dumps(lavori))
+    # senza parentesi graffe: GitHub nasconde le righe "{" e "}" della chiave WeatherNext e scarterebbe "lavori"
+    print("elenco=" + json.dumps([f"{l['modello']}-{l['area']}" for l in lavori]))
     print("modelli=" + json.dumps(sorted({l["modello"] for l in lavori})))

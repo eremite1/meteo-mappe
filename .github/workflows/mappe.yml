@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      lavori: ${{ steps.c.outputs.lavori }}
+      lavori: ${{ steps.c.outputs.elenco }}
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-python@v5
@@ -39,7 +39,7 @@ jobs:
       run: |
         python -m motore.controlla "${{ github.event.inputs.modelli || 'auto' }}" "${{ github.event.inputs.forza || 'false' }}" > /tmp/uscita.txt
         cat /tmp/uscita.txt
-        grep -E '^(lavori|modelli)=' /tmp/uscita.txt >> "$GITHUB_OUTPUT"
+        grep -E '^(elenco|modelli)=' /tmp/uscita.txt >> "$GITHUB_OUTPUT"
 
   genera:
     needs: controlla
@@ -49,9 +49,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJson(needs.controlla.outputs.lavori) }}
+        lavoro: ${{ fromJson(needs.controlla.outputs.lavori) }}
     concurrency:
-      group: mappe-${{ matrix.modello }}-${{ matrix.area }}
+      group: mappe-${{ matrix.lavoro }}
       cancel-in-progress: false
     steps:
     - uses: actions/checkout@v4
@@ -75,7 +75,7 @@ jobs:
         FORZA: ${{ github.event.inputs.forza || 'false' }}
       run: |
         set +e
-        python -m motore.genera ${{ matrix.modello }} ${{ matrix.area }} 2>&1 | tee registro.txt
+        L='${{ matrix.lavoro }}'; python -m motore.genera "${L%-*}" "${L##*-}" 2>&1 | tee registro.txt
         codice=${PIPESTATUS[0]}
         if [ $codice -ne 0 ]; then
           echo "::error::$(tail -c 3500 registro.txt | tr '\n' '|')"
@@ -86,7 +86,7 @@ jobs:
       if: hashFiles('uscita/indice_parziale.json') != ''
       uses: actions/upload-artifact@v4
       with:
-        name: mappe-${{ matrix.modello }}-${{ matrix.area }}
+        name: mappe-${{ matrix.lavoro }}
         path: uscita/
         retention-days: 1
         compression-level: 0
