@@ -5,7 +5,7 @@ Ogni giorno, per ogni modello:
   1. ARCHIVIO: dalla corsa delle 00 UTC si salvano le previsioni a +2, +5 e +10 giorni del geopotenziale a 500 hPa,
      riportate su una griglia di 2,5 gradi sull'Europa (file piccolissimi, nel ramo "verifica-z500").
   2. VERIFICA: per le previsioni che "scadono" oggi alle 00 UTC si calcola la correlazione delle anomalie (ACC)
-     con l'analisi ECMWF di oggi, rispetto al clima 1991-2020 (rianalisi NCEP/NCAR, NOAA PSL).
+     con l'analisi ECMWF di oggi, rispetto al clima 1990-2019 di ERA5 (catalogo pubblico WeatherBench 2).
   3. RIEPILOGO: media dell'ACC per modello e scadenza, sia su tutte le date sia solo sulle date in cui TUTTI i
      modelli hanno una previsione (confronto alla pari).
 
@@ -170,7 +170,7 @@ def main():
     da = f"{oggi - timedelta(days=90):%Y-%m-%d}"
     rec = [r for r in righe if r["valido"] >= da]
     out = {"aggiornato": iso(datetime.now(timezone.utc)), "area": "Europa (35-75 N, 12,5 W - 42,5 E)",
-           "clima": "NCEP/NCAR 1991-2020", "analisi": "ECMWF IFS", "scadenze": {}}
+           "clima": "ERA5 1990-2019", "analisi": "ECMWF IFS", "scadenze": {}}
     for g in SCADENZE:
         sub = [r for r in rec if r["giorni"] == str(g)]
         mod = sorted({r["modello"] for r in sub})

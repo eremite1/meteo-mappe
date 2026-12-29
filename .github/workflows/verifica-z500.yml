@@ -23,7 +23,7 @@ jobs:
         python-version: '3.11'
         cache: pip
         cache-dependency-path: requirements-mappe.txt
-    - run: pip install -q -r requirements-mappe.txt xarray netCDF4
+    - run: pip install -q -r requirements-mappe.txt xarray zarr gcsfs
     - name: Ramo dei risultati
       run: |
         git clone -q --depth 1 -b verifica-z500 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" /tmp/vz \
@@ -31,14 +31,7 @@ jobs:
     - name: Clima 1991-2020 (solo la prima volta)
       run: |
         if [ ! -f /tmp/vz/clima_z500.npz ]; then
-          UA="Mozilla/5.0 (meteonerola.it; verifica modelli)"
-          for U in https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1991-2020.nc \
-                   https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1991-2020.nc \
-                   https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1981-2010.nc \
-                   https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis.derived/pressure/hgt.day.1991-2020.ltm.nc; do
-            echo "provo $U"; curl -fsSL --retry 2 -A "$UA" -o /tmp/hgt.nc "$U" && break
-          done
-          python strumenti/clima_z500.py /tmp/hgt.nc /tmp/vz/clima_z500.npz
+          python strumenti/clima_z500.py /tmp/vz/clima_z500.npz
         fi
     - name: Archivio, verifica e classifica
       run: python -m motore.verifica_z500 --cartella /tmp/vz ${{ inputs.giorno && format('--giorno {0}', inputs.giorno) || '' }}
