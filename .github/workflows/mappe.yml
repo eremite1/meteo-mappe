@@ -36,8 +36,10 @@ jobs:
       env: {CHIAVE: '${{ secrets.WEATHERNEXT_KEY }}'}
       run: printf '%s' "$CHIAVE" > /tmp/weathernext.json
     - id: c
-      run: python -m motore.controlla "${{ github.event.inputs.modelli || 'auto' }}" "${{ github.event.inputs.forza || 'false' }}" >> "$GITHUB_OUTPUT"
-    - run: cat "$GITHUB_OUTPUT"
+      run: |
+        python -m motore.controlla "${{ github.event.inputs.modelli || 'auto' }}" "${{ github.event.inputs.forza || 'false' }}" > /tmp/uscita.txt
+        cat /tmp/uscita.txt
+        grep -E '^(lavori|modelli)=' /tmp/uscita.txt >> "$GITHUB_OUTPUT"
 
   genera:
     needs: controlla
