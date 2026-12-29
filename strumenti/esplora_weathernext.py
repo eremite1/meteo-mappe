@@ -4,11 +4,9 @@ R = "weathernext3_statistics_spatial/weathernext_3_0_0_statistics/zarr/2026_to_p
 tutte = sorted(x.split("/")[-1] for x in fs.ls(R))
 print("n cartelle", len(tutte), "ultime:", tutte[-30:])
 sei = [c for c in tutte if c[9:11] in ("00","06","12","18")]
-for c in sei[-3:]:
-    print("\n", c, fs.ls(R + "/" + c)[:10])
 c = sei[-2]; p = R + "/" + c
 cont = fs.ls(p); print("contenuto", cont)
-z = p if any(x.endswith((".zmetadata","zarr.json")) for x in cont) else [x for x in cont if fs.isdir(x)][0]
+z = p + "/predictions.zarr"; print("zarr", fs.ls(z)[:8])
 t = time.time(); ds = xr.open_zarr(fs.get_mapper(z), consolidated=None); print("aperto", z, time.time()-t)
 print(dict(ds.sizes)); print("init", ds.init_time.values)
 print("lead", int(ds.lead_time_secs.values[0])//3600, int(ds.lead_time_secs.values[-1])//3600, ds.sizes["lead_time"])
@@ -21,6 +19,6 @@ print("lettura Lazio", time.time()-t, sub.shape, float(sub.mean()))
 # completezza: le ultime corse a 6 ore hanno tutte 360 ore?
 for c in sei[-4:]:
     try:
-        cc = fs.ls(R + "/" + c); zz = R + "/" + c if any(x.endswith((".zmetadata","zarr.json")) for x in cc) else [x for x in cc if fs.isdir(x)][0]
-        d = xr.open_zarr(fs.get_mapper(zz), consolidated=None); print(c, d.sizes["lead_time"], fs.info(zz + "/.zmetadata").get("updated") if fs.exists(zz + "/.zmetadata") else "")
+        zz = R + "/" + c + "/predictions.zarr"
+        d = xr.open_zarr(fs.get_mapper(zz), consolidated=None); print(c, d.sizes["lead_time"], fs.info(R + "/" + c + "/success"))
     except Exception as e: print(c, "err", e)
