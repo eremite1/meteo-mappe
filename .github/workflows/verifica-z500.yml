@@ -31,7 +31,13 @@ jobs:
     - name: Clima 1991-2020 (solo la prima volta)
       run: |
         if [ ! -f /tmp/vz/clima_z500.npz ]; then
-          curl -fsSL --retry 3 -o /tmp/hgt.nc https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1991-2020.nc
+          UA="Mozilla/5.0 (meteonerola.it; verifica modelli)"
+          for U in https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1991-2020.nc \
+                   https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1991-2020.nc \
+                   https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/hgt.day.ltm.1981-2010.nc \
+                   https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis.derived/pressure/hgt.day.1991-2020.ltm.nc; do
+            echo "provo $U"; curl -fsSL --retry 2 -A "$UA" -o /tmp/hgt.nc "$U" && break
+          done
           python strumenti/clima_z500.py /tmp/hgt.nc /tmp/vz/clima_z500.npz
         fi
     - name: Archivio, verifica e classifica
