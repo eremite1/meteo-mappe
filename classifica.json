@@ -1,0 +1,118 @@
+{
+ "aggiornato": "2026-12-29T20:36Z",
+ "area": "Europa (35-75 N, 12,5 W - 42,5 E)",
+ "clima": "ERA5 1990-2019",
+ "analisi": "ECMWF IFS",
+ "scadenze": {
+  "2": {
+   "classifica": [
+    {
+     "modello": "ECMWF AIFS",
+     "acc": 0.997,
+     "n": 4,
+     "acc_pari": 0.997
+    },
+    {
+     "modello": "ARPEGE",
+     "acc": 0.996,
+     "n": 4,
+     "acc_pari": 0.996
+    },
+    {
+     "modello": "ECMWF IFS",
+     "acc": 0.996,
+     "n": 4,
+     "acc_pari": 0.996
+    },
+    {
+     "modello": "GEFS (media)",
+     "acc": 0.995,
+     "n": 4,
+     "acc_pari": 0.995
+    },
+    {
+     "modello": "UKMO",
+     "acc": 0.995,
+     "n": 4,
+     "acc_pari": 0.995
+    },
+    {
+     "modello": "GEM",
+     "acc": 0.994,
+     "n": 4,
+     "acc_pari": 0.994
+    },
+    {
+     "modello": "GFS",
+     "acc": 0.993,
+     "n": 4,
+     "acc_pari": 0.993
+    },
+    {
+     "modello": "ICON",
+     "acc": 0.993,
+     "n": 4,
+     "acc_pari": 0.993
+    }
+   ],
+   "date_comuni": 4,
+   "dal": "2026-12-26",
+   "al": "2026-12-29"
+  },
+  "5": {
+   "classifica": [
+    {
+     "modello": "GEFS (media)",
+     "acc": 0.96,
+     "n": 3,
+     "acc_pari": 0.954
+    },
+    {
+     "modello": "GFS",
+     "acc": 0.9,
+     "n": 3,
+     "acc_pari": 0.94
+    },
+    {
+     "modello": "GEM",
+     "acc": 0.907,
+     "n": 3,
+     "acc_pari": 0.928
+    },
+    {
+     "modello": "ECMWF AIFS",
+     "acc": 0.927,
+     "n": 3,
+     "acc_pari": 0.912
+    },
+    {
+     "modello": "ICON",
+     "acc": 0.901,
+     "n": 2,
+     "acc_pari": 0.901
+    },
+    {
+     "modello": "UKMO",
+     "acc": 0.873,
+     "n": 3,
+     "acc_pari": 0.888
+    },
+    {
+     "modello": "ECMWF IFS",
+     "acc": 0.763,
+     "n": 3,
+     "acc_pari": 0.815
+    }
+   ],
+   "date_comuni": 2,
+   "dal": "2026-12-27",
+   "al": "2026-12-29"
+  },
+  "10": {
+   "classifica": [],
+   "date_comuni": 0,
+   "dal": null,
+   "al": null
+  }
+ }
+}
