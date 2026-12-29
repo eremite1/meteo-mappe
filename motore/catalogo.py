@@ -32,7 +32,9 @@ MODELLI = {
                   # Europa fino a 15 giorni (dopo 144 ore i dati sono ogni 6 ore: le mappe seguono da sole).
                   # Le corse delle 06 e 18 arrivano solo a 144 ore: per l'Europa si usa sempre l'ultima corsa lunga (00 o 12)
                   aree={"lazio": (3, 72), "italia": (3, 168), "mediterraneo": (3, 240), "europa": (3, 360)},
-                  min_ore_aree={"europa": 300},
+                  # (29/12/2026) anche il Mediterraneo usa sempre la corsa lunga (00 o 12): con quelle delle 06 e 18
+                  # si fermava a 144 ore invece di 240
+                  min_ore_aree={"europa": 300, "mediterraneo": 200},
                   ris_aree={"europa": "0,25° ≈ 25 km"}),
     "ukmo": dict(nome="UKMO", ris="10 km", sigma=14, min_ore=90,
                  fonti={"*": ["ukmo_global_deterministic_10km"]},
