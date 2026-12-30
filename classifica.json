@@ -1,5 +1,5 @@
 {
- "aggiornato": "2026-12-29T20:45Z",
+ "aggiornato": "2026-12-30T18:04Z",
  "area": "Europa (35-75 N, 12,5 W - 42,5 E)",
  "clima": "ERA5 1990-2019",
  "analisi": "ECMWF IFS",
@@ -9,104 +9,104 @@
     {
      "modello": "ECMWF AIFS",
      "acc": 0.997,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.997
     },
     {
      "modello": "ECMWF IFS",
      "acc": 0.997,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.997
     },
     {
      "modello": "ARPEGE",
      "acc": 0.995,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.995
     },
     {
      "modello": "GEM",
      "acc": 0.995,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.995
     },
     {
      "modello": "UKMO",
      "acc": 0.995,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.995
     },
     {
      "modello": "GEFS (media)",
      "acc": 0.994,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.994
     },
     {
      "modello": "ICON",
      "acc": 0.994,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.994
     },
     {
      "modello": "GFS",
      "acc": 0.992,
-     "n": 6,
+     "n": 7,
      "acc_pari": 0.992
     }
    ],
-   "date_comuni": 6,
+   "date_comuni": 7,
    "dal": "2026-12-24",
-   "al": "2026-12-29"
+   "al": "2026-12-30"
   },
   "5": {
    "classifica": [
     {
      "modello": "GEFS (media)",
-     "acc": 0.96,
-     "n": 3,
-     "acc_pari": 0.954
-    },
-    {
-     "modello": "GFS",
-     "acc": 0.9,
-     "n": 3,
-     "acc_pari": 0.94
+     "acc": 0.94,
+     "n": 4,
+     "acc_pari": 0.929
     },
     {
      "modello": "GEM",
-     "acc": 0.907,
-     "n": 3,
-     "acc_pari": 0.928
+     "acc": 0.913,
+     "n": 4,
+     "acc_pari": 0.929
     },
     {
      "modello": "ECMWF AIFS",
-     "acc": 0.927,
-     "n": 3,
-     "acc_pari": 0.912
+     "acc": 0.928,
+     "n": 4,
+     "acc_pari": 0.919
     },
     {
-     "modello": "ICON",
-     "acc": 0.901,
-     "n": 2,
-     "acc_pari": 0.901
+     "modello": "GFS",
+     "acc": 0.889,
+     "n": 4,
+     "acc_pari": 0.911
     },
     {
      "modello": "UKMO",
-     "acc": 0.873,
+     "acc": 0.88,
+     "n": 4,
+     "acc_pari": 0.893
+    },
+    {
+     "modello": "ICON",
+     "acc": 0.848,
      "n": 3,
-     "acc_pari": 0.888
+     "acc_pari": 0.848
     },
     {
      "modello": "ECMWF IFS",
-     "acc": 0.763,
-     "n": 3,
-     "acc_pari": 0.815
+     "acc": 0.778,
+     "n": 4,
+     "acc_pari": 0.818
     }
    ],
-   "date_comuni": 2,
+   "date_comuni": 3,
    "dal": "2026-12-27",
-   "al": "2026-12-29"
+   "al": "2026-12-30"
   },
   "10": {
    "classifica": [],
