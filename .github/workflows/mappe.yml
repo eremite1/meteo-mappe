@@ -134,12 +134,3 @@ jobs:
           echo "::notice::Pubblicato $modello: $(find . -name '*.png' | wc -l) mappe ($(du -sh --exclude=.git . | cut -f1))"
           cd "$BASE"
         done
-    - name: Avvisa il sito (archivio delle corse precedenti)
-      # (29/12/2026) il promemoria programmato di GitHub arriva solo ogni ~6 ore: il sito archivia le corse
-      # quando viene "chiamato", quindi lo chiamiamo qui, appena ci sono mappe nuove (3 giri da ~80 secondi)
-      continue-on-error: true
-      run: |
-        for i in 1 2 3; do
-          curl -s -m 30 -A "MeteoNerola-promemoria" -o /dev/null -w "giro $i: codice %{http_code}\n" "https://www.meteonerola.it/?mn_registra=1" || true
-          [ $i -lt 3 ] && sleep 110
-        done
