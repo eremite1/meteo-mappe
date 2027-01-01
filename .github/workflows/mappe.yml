@@ -70,6 +70,12 @@ jobs:
     - name: Chiave WeatherNext (Google Cloud)
       env: {CHIAVE: '${{ secrets.WEATHERNEXT_KEY }}'}
       run: printf '%s' "$CHIAVE" > /tmp/weathernext.json
+    - name: ecCodes per i file GRIB di MeteoHub (MOLOCH, ICON-2I RUC)
+      if: startsWith(matrix.lavoro, 'moloch') || startsWith(matrix.lavoro, 'icon2iruc')
+      run: |
+        sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes0 >/dev/null
+        pip install -q eccodes
+        python -c "import eccodes; print('ecCodes', eccodes.codes_get_api_version())"
     - name: Genera le mappe
       env:
         FORZA: ${{ github.event.inputs.forza || 'false' }}

@@ -60,6 +60,15 @@ MODELLI = {
     "gem": dict(nome="GEM", ris="15 km", sigma=20, min_ore=200,
                 fonti={"*": ["cmc_gem_gdps_15km", "cmc_gem_gdps_15km_upper_level"]},
                 aree={"italia": (3, 240), "mediterraneo": (3, 240), "europa": (3, 240)}),
+    # (01/01/2027) modelli ad altissima risoluzione dell'Agenzia ItaliaMeteo su MeteoHub (motore/fonte_meteohub.py)
+    "moloch": dict(nome="MOLOCH", ris="≈1 km", sigma=2, min_ore=60,
+                   fonti={"*": ["meteohub_moloch"]},
+                   aree={"lazio": (1, 72), "italia": (3, 72)},
+                   crediti="dati Agenzia ItaliaMeteo / CNR-ISAC (MeteoHub)"),
+    "icon2iruc": dict(nome="ICON-2I RUC", ris="2,2 km · aggiornamento rapido", sigma=4, min_ore=20,
+                      fonti={"*": ["meteohub_ruc"]},
+                      aree={"lazio": (1, 24), "italia": (1, 24)},
+                      crediti="dati Agenzia ItaliaMeteo (MeteoHub)"),
     # (29/12/2026) WeatherNext 3 di Google DeepMind: media dell'ensemble (64 membri) a 0,1°, un dato ogni ora fino a 15 giorni.
     # Solo parametri al suolo (le quote sono nell'archivio a pagamento). Dati letti da motore/fonte_wn3.py
     "wn3": dict(nome="WeatherNext 3", ris="0,1° ≈ 11 km · IA, media di 64 membri", sigma=15, min_ore=300,

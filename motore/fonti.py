@@ -29,11 +29,18 @@ def _wn3(dataset):
     return dataset.startswith("weathernext3")
 
 
+def _mh(dataset):
+    return dataset.startswith("meteohub_")
+
+
 def ultimo(dataset):
     """Contenuto di latest.json (ultima corsa completa) del dataset, o None."""
     if _wn3(dataset):
         from . import fonte_wn3
         return fonte_wn3.ultimo(dataset)
+    if _mh(dataset):
+        from . import fonte_meteohub
+        return fonte_meteohub.ultimo(dataset)
     try:
         r = requests.get(f"{URL_BASE}{dataset}/latest.json", timeout=30)
         if r.status_code != 200:
@@ -84,6 +91,9 @@ def info_corsa(dataset, corsa, base=None):
     if _wn3(dataset):
         from . import fonte_wn3
         return fonte_wn3.info_corsa(dataset, corsa, base)
+    if _mh(dataset):
+        from . import fonte_meteohub
+        return fonte_meteohub.info_corsa(dataset, corsa, base)
     base = base or ultimo(dataset)
     if base is None:
         return None
@@ -186,6 +196,9 @@ class FileOM:
         if _wn3(dataset):
             from . import fonte_wn3
             return fonte_wn3.FileWN3(dataset, *a, **k)
+        if _mh(dataset):
+            from . import fonte_meteohub
+            return fonte_meteohub.FileMH(dataset, *a, **k)
         return super().__new__(cls)
 
     def __init__(self, dataset, info, valido, tentativi=4, cartella="/tmp/om"):
