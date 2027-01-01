@@ -226,7 +226,12 @@ def _scarica(url):
                 if g is None:
                     break
                 try:
-                    idx[int(eccodes.codes_get(g, "endStep"))] = pos
+                    s = str(eccodes.codes_get_string(g, "endStep")).strip()
+                    if s.endswith("m"):
+                        ore = int(s[:-1] or 0) // 60
+                    else:
+                        ore = int(s.rstrip("h") or 0)
+                    idx[ore] = pos
                     if "griglia" not in idx:
                         idx["griglia"] = _griglia(g)
                 finally:
