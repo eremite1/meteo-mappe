@@ -1,5 +1,5 @@
 {
- "aggiornato": "2027-01-01T18:33Z",
+ "aggiornato": "2027-01-02T17:09Z",
  "area": "Europa (35-75 N, 12,5 W - 42,5 E)",
  "clima": "ERA5 1990-2019",
  "analisi": "ECMWF IFS",
@@ -9,86 +9,86 @@
     {
      "modello": "ECMWF AIFS",
      "acc": 0.997,
-     "n": 9,
-     "acc_pari": 0.997
+     "n": 10,
+     "acc_pari": 0.998
     },
     {
      "modello": "ECMWF IFS",
      "acc": 0.997,
-     "n": 9,
+     "n": 10,
      "acc_pari": 0.997
     },
     {
      "modello": "ARPEGE",
      "acc": 0.996,
-     "n": 9,
-     "acc_pari": 0.996
-    },
-    {
-     "modello": "UKMO",
-     "acc": 0.996,
-     "n": 8,
+     "n": 10,
      "acc_pari": 0.996
     },
     {
      "modello": "GEM",
      "acc": 0.996,
+     "n": 10,
+     "acc_pari": 0.996
+    },
+    {
+     "modello": "UKMO",
+     "acc": 0.996,
      "n": 9,
-     "acc_pari": 0.995
+     "acc_pari": 0.996
     },
     {
      "modello": "GEFS (media)",
      "acc": 0.995,
-     "n": 9,
-     "acc_pari": 0.994
+     "n": 10,
+     "acc_pari": 0.995
     },
     {
      "modello": "ICON",
      "acc": 0.994,
-     "n": 9,
+     "n": 10,
      "acc_pari": 0.994
     },
     {
      "modello": "GFS",
      "acc": 0.993,
-     "n": 9,
+     "n": 10,
      "acc_pari": 0.992
     }
    ],
-   "date_comuni": 8,
+   "date_comuni": 9,
    "dal": "2026-12-24",
-   "al": "2027-01-01"
+   "al": "2027-01-02"
   },
   "5": {
    "classifica": [
     {
      "modello": "GEFS (media)",
-     "acc": 0.949,
-     "n": 6,
+     "acc": 0.952,
+     "n": 7,
      "acc_pari": 0.945
     },
     {
      "modello": "ECMWF AIFS",
-     "acc": 0.945,
-     "n": 6,
+     "acc": 0.944,
+     "n": 7,
      "acc_pari": 0.943
     },
     {
      "modello": "GFS",
-     "acc": 0.91,
-     "n": 6,
+     "acc": 0.917,
+     "n": 7,
      "acc_pari": 0.928
     },
     {
      "modello": "GEM",
-     "acc": 0.914,
-     "n": 6,
+     "acc": 0.923,
+     "n": 7,
      "acc_pari": 0.924
     },
     {
      "modello": "UKMO",
-     "acc": 0.901,
-     "n": 6,
+     "acc": 0.9,
+     "n": 7,
      "acc_pari": 0.912
     },
     {
@@ -99,14 +99,14 @@
     },
     {
      "modello": "ECMWF IFS",
-     "acc": 0.84,
-     "n": 6,
+     "acc": 0.858,
+     "n": 7,
      "acc_pari": 0.876
     }
    ],
    "date_comuni": 5,
    "dal": "2026-12-27",
-   "al": "2027-01-01"
+   "al": "2027-01-02"
   },
   "10": {
    "classifica": [],
