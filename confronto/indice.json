@@ -1,0 +1,155 @@
+{
+ "aggiornato": "2027-01-02T23:22Z",
+ "giorni": [
+  {
+   "giorno": "2027-01-02",
+   "completo": false,
+   "radar": {
+    "media": 27.4,
+    "max": 224.2,
+    "area": 90,
+    "nerola": 30.7
+   },
+   "modelli": 49,
+   "migliore": [
+    "WRF 1 km · GFS",
+    99
+   ]
+  },
+  {
+   "giorno": "2027-01-01",
+   "completo": true,
+   "radar": {
+    "media": 0.8,
+    "max": 40.4,
+    "area": 16,
+    "nerola": 1.1
+   },
+   "modelli": 49,
+   "migliore": [
+    "WRF 1 km · ICON-2I",
+    86
+   ]
+  },
+  {
+   "giorno": "2026-12-31",
+   "completo": true,
+   "radar": {
+    "media": 3.8,
+    "max": 45.7,
+    "area": 60,
+    "nerola": 2.0
+   },
+   "modelli": 48,
+   "migliore": [
+    "wrfcorretto",
+    90
+   ]
+  },
+  {
+   "giorno": "2026-12-30",
+   "completo": true,
+   "radar": {
+    "media": 0.2,
+    "max": 5.7,
+    "area": 8,
+    "nerola": 0.1
+   },
+   "modelli": 47,
+   "migliore": [
+    "icon",
+    60
+   ]
+  },
+  {
+   "giorno": "2026-12-29",
+   "completo": false,
+   "radar": {
+    "media": 0.0,
+    "max": 0.0,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 47,
+   "migliore": [
+    "WRF 1 km · ECMWF",
+    0
+   ]
+  },
+  {
+   "giorno": "2026-12-28",
+   "completo": false,
+   "radar": {
+    "media": 0.1,
+    "max": 4.1,
+    "area": 4,
+    "nerola": 0.0
+   },
+   "modelli": 46,
+   "migliore": [
+    "ICON-EU",
+    80
+   ]
+  },
+  {
+   "giorno": "2026-12-27",
+   "completo": false,
+   "radar": {
+    "media": 1.9,
+    "max": 25.2,
+    "area": 32,
+    "nerola": 0.2
+   },
+   "modelli": 46,
+   "migliore": [
+    "ecmwfens",
+    79
+   ]
+  },
+  {
+   "giorno": "2026-12-26",
+   "completo": true,
+   "radar": {
+    "media": 0.2,
+    "max": 10.3,
+    "area": 6,
+    "nerola": 0.0
+   },
+   "modelli": 46,
+   "migliore": [
+    "ICON-EU",
+    41
+   ]
+  },
+  {
+   "giorno": "2026-12-25",
+   "completo": false,
+   "radar": {
+    "media": 2.3,
+    "max": 61.2,
+    "area": 25,
+    "nerola": 0.0
+   },
+   "modelli": 43,
+   "migliore": [
+    "WRF 1 km · ICON-EU · dominio grande",
+    40
+   ]
+  },
+  {
+   "giorno": "2026-12-24",
+   "completo": true,
+   "radar": {
+    "media": 0.0,
+    "max": 0.5,
+    "area": 0,
+    "nerola": 0.0
+   },
+   "modelli": 42,
+   "migliore": [
+    "ECMWF IFS",
+    0
+   ]
+  }
+ ]
+}
